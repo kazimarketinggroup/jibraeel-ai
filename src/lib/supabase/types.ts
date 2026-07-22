@@ -89,7 +89,10 @@ export interface DbAdminOrganization {
   seat_limit: number | null;
   trial_ends_at: string | null;
   current_period_end: string | null;
+  /** Seats in use = active members + invitations not yet accepted. */
   member_count: number;
+  active_members: number;
+  pending_invites: number;
   owner_email: string | null;
   lifetime_value: number;
 }

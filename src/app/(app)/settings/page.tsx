@@ -28,7 +28,7 @@ import { RoleLockedBanner } from "@/components/shared/role-locked-banner";
 import { ProviderButtons, hasProviders } from "@/components/auth/provider-buttons";
 import { useCompanyStore } from "@/store/company-store";
 import { useSubscription, useUpdateOrganization, useUploadLogo } from "@/hooks/use-organization";
-import { useTeam } from "@/hooks/use-team";
+import { usePendingInvites, useTeam } from "@/hooks/use-team";
 import { useRole } from "@/hooks/use-role";
 import { useSession } from "@/components/auth/session-provider";
 import { useDeleteOrganization, useUpdateProfile } from "@/hooks/use-profile";
@@ -56,9 +56,14 @@ export default function SettingsPage() {
   const deleteOrg = useDeleteOrganization();
   const { data: subscription, isLoading: subLoading } = useSubscription();
   const { data: team } = useTeam();
+  const { data: pendingInvites } = usePendingInvites();
 
-  // Seats in use = active members, matching how the database counts them.
-  const seatsUsed = (team ?? []).filter((m) => m.status !== "suspended").length;
+  // Seats in use = active members plus invitations not yet accepted, exactly
+  // how the database counts them when enforcing the limit. Leaving pending
+  // invites out would show a number that disagrees with the block you hit.
+  const activeMembers = (team ?? []).filter((m) => m.status !== "suspended").length;
+  const pendingCount = (pendingInvites ?? []).length;
+  const seatsUsed = activeMembers + pendingCount;
   const seatLimit = subscription?.plans?.seat_limit ?? null;
 
   // Edited locally, saved on "Save changes".
@@ -316,6 +321,11 @@ export default function SettingsPage() {
                           <span className="font-medium tabular-nums">
                             {seatsUsed}
                             {seatLimit ? ` / ${seatLimit}` : " / unlimited"}
+                            {pendingCount > 0 && (
+                              <span className="ml-1 font-normal text-muted-foreground">
+                                ({activeMembers} active + {pendingCount} pending)
+                              </span>
+                            )}
                           </span>
                         </div>
                         <ProgressBar

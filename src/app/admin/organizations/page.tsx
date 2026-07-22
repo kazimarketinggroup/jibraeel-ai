@@ -145,6 +145,13 @@ export default function AdminOrganizationsPage() {
                           {org.member_count}
                           {seatLimit !== null ? ` / ${seatLimit}` : " / ∞"}
                         </span>
+                        {/* Pending invites count toward the limit, so show
+                            the split rather than an unexplained total. */}
+                        {org.pending_invites > 0 && (
+                          <span className="block text-xs text-muted-foreground">
+                            {org.active_members} active + {org.pending_invites} pending
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3 tabular-nums">
                         {formatCurrency(Number(org.lifetime_value ?? 0))}
