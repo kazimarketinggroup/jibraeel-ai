@@ -7,9 +7,10 @@ export type AccessRole = OrgRole | "super_admin";
  * Who may open which route — the single source of truth.
  *
  * This governs *reaching a page*. What you can see once you're there is a
- * separate, narrower question answered by RLS: an employee opening /deals
- * gets the page but only their own deals, because the policy on `deals`
- * filters to `owner_id = auth.uid()`.
+ * separate, narrower question answered by RLS — and the two are kept in step
+ * deliberately. A role removed from a route here should also lose its SELECT
+ * policy on the underlying table, so a hand-written API call is refused the
+ * same data the page would have shown.
  *
  * Matching is longest-prefix, so `/invoices/new` inherits `/invoices` unless
  * it's listed explicitly.
