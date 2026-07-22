@@ -16,7 +16,14 @@ import {
 const KEY = ["team"];
 
 export function useTeam() {
-  const query = useQuery({ queryKey: KEY, queryFn: getTeam });
+  // Seat usage is checked against the plan limit, so this must reflect who's
+  // actually in the workspace right now rather than a cached snapshot.
+  const query = useQuery({
+    queryKey: KEY,
+    queryFn: getTeam,
+    staleTime: 0,
+    refetchOnMount: true,
+  });
 
   // Keep the synchronous name lookups in step with the live data.
   useEffect(() => {
@@ -28,7 +35,12 @@ export function useTeam() {
 
 /** Invited people who haven't signed up yet. */
 export function usePendingInvites() {
-  return useQuery({ queryKey: ["team", "invites"], queryFn: getPendingInvites });
+  return useQuery({
+    queryKey: ["team", "invites"],
+    queryFn: getPendingInvites,
+    staleTime: 0,
+    refetchOnMount: true,
+  });
 }
 
 /**

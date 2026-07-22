@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Ban, Building2, CheckCircle2, MoreHorizontal, Search } from "lucide-react";
+import { Ban, Building2, CheckCircle2, MoreHorizontal, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -30,7 +30,7 @@ import { dateLabel } from "@/lib/format";
 import { subscriptionBadge } from "../_components/subscription-badge";
 
 export default function AdminOrganizationsPage() {
-  const { data: orgs, isLoading } = useAdminOrganizations();
+  const { data: orgs, isLoading, isFetching, refetch } = useAdminOrganizations();
   const { data: plans } = usePlans();
   const setStatus = useSetOrgStatus();
   const updateSub = useUpdateSubscription();
@@ -54,6 +54,17 @@ export default function AdminOrganizationsPage() {
       <PageHeader
         title="Organizations"
         subtitle="Every account on the platform, with their plan and seat usage."
+        action={
+          <Button
+            variant="outline"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            title="Fetch the latest seat counts and subscription states"
+          >
+            <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
+            Refresh
+          </Button>
+        }
       />
 
       <div className="relative max-w-sm">

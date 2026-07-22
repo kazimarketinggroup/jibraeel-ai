@@ -13,12 +13,31 @@ import {
 } from "@/services/platform";
 import type { DbPlan, DbSubscriptionStatus } from "@/lib/supabase/types";
 
+/**
+ * The console reports on live customer activity — seats used, subscription
+ * state — so it opts out of the app-wide 5 minute cache. Without this,
+ * returning to the page could show member counts several minutes old.
+ */
+const ADMIN_QUERY_OPTIONS = {
+  staleTime: 0,
+  refetchOnMount: true as const,
+  refetchOnWindowFocus: true as const,
+};
+
 export function useAdminOrganizations() {
-  return useQuery({ queryKey: ["admin", "orgs"], queryFn: getAdminOrganizations });
+  return useQuery({
+    queryKey: ["admin", "orgs"],
+    queryFn: getAdminOrganizations,
+    ...ADMIN_QUERY_OPTIONS,
+  });
 }
 
 export function usePlatformStats() {
-  return useQuery({ queryKey: ["admin", "stats"], queryFn: getPlatformStats });
+  return useQuery({
+    queryKey: ["admin", "stats"],
+    queryFn: getPlatformStats,
+    ...ADMIN_QUERY_OPTIONS,
+  });
 }
 
 export function usePlans() {
