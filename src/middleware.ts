@@ -117,6 +117,12 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
+  // Note: the workspace suspended/expired check deliberately does NOT live
+  // here. It would mean a database round-trip on every navigation, which is
+  // what made the app sluggish before. Enforcement is already in two places
+  // that cost nothing per-request: RLS returns no rows for a locked
+  // workspace, and AppShell renders the lock screen instead of the app.
+
   // Platform staff belong on the console, not inside a customer workspace.
   if (isSuperAdmin && isAppRoute) {
     return NextResponse.redirect(new URL("/admin", request.url));
