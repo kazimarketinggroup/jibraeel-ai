@@ -16,6 +16,27 @@ export interface InviteResult {
   /** Share this with the person you invited — it carries the token. */
   inviteUrl: string;
   token: string;
+  /** Whether the invitation email went out. */
+  emailSent: boolean;
+  /** Why it didn't, when it didn't — shown alongside the manual link. */
+  emailError?: string;
+}
+
+/**
+ * Ask the server to email an invite. Sending lives in an API route so the
+ * Resend key stays server-side.
+ */
+export async function sendInviteEmail(inviteId: string): Promise<void> {
+  const res = await fetch("/api/invites/send", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ inviteId }),
+  });
+
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(body?.error ?? "Could not send the invitation email");
+  }
 }
 
 /**
@@ -54,6 +75,18 @@ export async function inviteMember(
   const origin =
     typeof window !== "undefined" ? window.location.origin : "";
 
+  // Send the email, but never let a delivery problem undo the invite — the
+  // row stands and the link can be shared by hand.
+  let emailSent = false;
+  let emailError: string | undefined;
+
+  try {
+    await sendInviteEmail(invite.id);
+    emailSent = true;
+  } catch (err) {
+    emailError = err instanceof Error ? err.message : "Could not send the email";
+  }
+
   return {
     member: {
       id: invite.id,
@@ -64,7 +97,9 @@ export async function inviteMember(
       joinedAt: invite.created_at,
     },
     token: invite.token,
-    inviteUrl: `${origin}/signup?invite=${invite.token}&email=${encodeURIComponent(email)}`,
+    inviteUrl: `${origin}/invite/${invite.token}`,
+    emailSent,
+    emailError,
   };
 }
 

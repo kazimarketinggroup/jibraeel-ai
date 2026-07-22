@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { MoreHorizontal, ShieldCheck, UserPlus, Users } from "lucide-react";
+import { MoreHorizontal, Send, ShieldCheck, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/page-header";
 import { InviteMemberDialog } from "@/components/team/invite-member-dialog";
@@ -24,6 +24,7 @@ import {
 import {
   usePendingInvites,
   useRemoveMember,
+  useResendInvite,
   useTeam,
   useUpdateMember,
 } from "@/hooks/use-team";
@@ -46,6 +47,7 @@ export default function TeamPage() {
   );
   const updateMember = useUpdateMember();
   const removeMember = useRemoveMember();
+  const resendInvite = useResendInvite();
   const [inviteOpen, setInviteOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<TeamMember | null>(null);
 
@@ -119,7 +121,26 @@ export default function TeamPage() {
                     <td className="px-4 py-3 text-muted-foreground">{dateLabel(m.joinedAt)}</td>
                     <td className="px-4 py-3 text-right">
                       <RequireRole allow={["admin"]}>
-                        {m.orgRole !== "owner" && (
+                        {/* Pending invites can be re-sent; they have no
+                            profile to suspend or promote yet. */}
+                        {m.status === "pending" ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={resendInvite.isPending}
+                            onClick={() =>
+                              resendInvite.mutate(m.id, {
+                                onSuccess: () => toast.success(`Invitation re-sent to ${m.email}`),
+                                onError: (err) =>
+                                  toast.error(
+                                    err instanceof Error ? err.message : "Could not resend"
+                                  ),
+                              })
+                            }
+                          >
+                            <Send className="h-3.5 w-3.5" /> Resend
+                          </Button>
+                        ) : m.orgRole !== "owner" ? (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" size="icon-sm" aria-label="Member actions">
@@ -159,7 +180,7 @@ export default function TeamPage() {
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
-                        )}
+                        ) : null}
                       </RequireRole>
                     </td>
                   </tr>

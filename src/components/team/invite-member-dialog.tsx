@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Mail } from "lucide-react";
+import { AlertTriangle, Check, Copy, Mail, MailCheck } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select";
 import { useInviteMember } from "@/hooks/use-team";
 import type { OrgRole } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 export function InviteMemberDialog({
   open,
@@ -36,6 +37,8 @@ export function InviteMemberDialog({
   const [role, setRole] = useState<OrgRole>("employee");
   const [error, setError] = useState("");
   const [inviteUrl, setInviteUrl] = useState("");
+  const [emailSent, setEmailSent] = useState(false);
+  const [emailError, setEmailError] = useState("");
   const [copied, setCopied] = useState(false);
 
   function reset() {
@@ -43,6 +46,8 @@ export function InviteMemberDialog({
     setRole("employee");
     setError("");
     setInviteUrl("");
+    setEmailSent(false);
+    setEmailError("");
     setCopied(false);
   }
 
@@ -58,7 +63,15 @@ export function InviteMemberDialog({
       {
         onSuccess: (result) => {
           setInviteUrl(result.inviteUrl);
-          toast.success("Invite created");
+          setEmailSent(result.emailSent);
+          setEmailError(result.emailError ?? "");
+
+          if (result.emailSent) {
+            toast.success(`Invitation sent to ${email}`);
+          } else {
+            // The invite still exists — the link below is the fallback.
+            toast.warning("Invite created, but the email didn't send");
+          }
         },
         onError: (err) => {
           // The seat-limit trigger surfaces here.
@@ -87,29 +100,47 @@ export function InviteMemberDialog({
         {inviteUrl ? (
           <>
             <DialogHeader>
-              <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-success/10">
-                <Check className="h-5 w-5 text-success" />
+              <div
+                className={cn(
+                  "mb-2 flex h-11 w-11 items-center justify-center rounded-xl",
+                  emailSent ? "bg-success/10" : "bg-warning/10"
+                )}
+              >
+                {emailSent ? (
+                  <MailCheck className="h-5 w-5 text-success" />
+                ) : (
+                  <AlertTriangle className="h-5 w-5 text-warning" />
+                )}
               </div>
-              <DialogTitle>Invite ready for {email}</DialogTitle>
+              <DialogTitle>
+                {emailSent ? `Invitation sent to ${email}` : `Invite created for ${email}`}
+              </DialogTitle>
               <DialogDescription>
-                Share this link with them. It expires in 14 days, and signing up
-                through it puts them straight into your workspace as a{" "}
-                {role === "employee" ? "employee" : "admin"}.
+                {emailSent
+                  ? `They'll get an email with a link to join as ${
+                      role === "employee" ? "an employee" : "an admin"
+                    }. It expires in 14 days.`
+                  : "The invitation is saved, but the email didn't go out. Share the link below instead."}
               </DialogDescription>
             </DialogHeader>
 
-            <div className="flex gap-2">
-              <Input readOnly value={inviteUrl} className="font-mono text-xs" />
-              <Button variant="outline" size="icon" onClick={copyLink} aria-label="Copy link">
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              </Button>
-            </div>
+            {!emailSent && emailError && (
+              <p className="rounded-xl border border-warning/30 bg-warning/5 p-3 text-xs text-warning">
+                {emailError}
+              </p>
+            )}
 
-            <p className="rounded-xl border bg-secondary/40 p-3 text-xs text-muted-foreground">
-              Automatic invite emails aren&apos;t connected yet, so send this link
-              yourself for now. They&apos;ll also be matched automatically if they
-              sign up with {email}.
-            </p>
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-muted-foreground">
+                {emailSent ? "Backup link" : "Invitation link"}
+              </p>
+              <div className="flex gap-2">
+                <Input readOnly value={inviteUrl} className="font-mono text-xs" />
+                <Button variant="outline" size="icon" onClick={copyLink} aria-label="Copy link">
+                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                </Button>
+              </div>
+            </div>
 
             <DialogFooter>
               <Button variant="ghost" onClick={reset}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { primeTeamCache } from "@/lib/lookups";
 import type { OrgRole, TeamMember } from "@/lib/types";
@@ -9,6 +9,7 @@ import {
   getTeam,
   inviteMember,
   removeMember,
+  sendInviteEmail,
   updateMember,
 } from "@/services/team";
 
@@ -29,6 +30,32 @@ export function useTeam() {
 export function usePendingInvites() {
   return useQuery({ queryKey: ["team", "invites"], queryFn: getPendingInvites });
 }
+
+/**
+ * Send an existing invitation again, reusing the same token — no new row.
+ * Rate limited to once a minute per invite so a double-click doesn't spam
+ * someone's inbox.
+ */
+export function useResendInvite() {
+  const lastSentAt = useRef<Record<string, number>>({});
+
+  return useMutation({
+    mutationFn: async (inviteId: string) => {
+      const previous = lastSentAt.current[inviteId] ?? 0;
+      const waited = Date.now() - previous;
+
+      if (waited < RESEND_COOLDOWN_MS) {
+        const seconds = Math.ceil((RESEND_COOLDOWN_MS - waited) / 1000);
+        throw new Error(`Already sent — try again in ${seconds}s`);
+      }
+
+      await sendInviteEmail(inviteId);
+      lastSentAt.current[inviteId] = Date.now();
+    },
+  });
+}
+
+const RESEND_COOLDOWN_MS = 60_000;
 
 export function useInviteMember() {
   const qc = useQueryClient();
