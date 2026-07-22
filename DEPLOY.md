@@ -1,106 +1,130 @@
-# Deploying to Vercel
+# Deploying with the Vercel CLI
 
-## Why it wasn't deploying
-
-The project had no git repository, so there was nothing for Vercel to pull.
-That's now initialised and committed — you just need to push it somewhere
-Vercel can see.
+No GitHub involved — deploy straight from this folder.
 
 ---
 
-## 1. Push to GitHub
-
-Create an empty repository at [github.com/new](https://github.com/new) — no
-README, no .gitignore, no licence. Then:
+## 1. Install and sign in (once)
 
 ```bash
-git remote add origin https://github.com/YOUR-USERNAME/dealflow.git
-git branch -M main
-git push -u origin main
+npm i -g vercel
+vercel login
 ```
 
 ---
 
-## 2. Import into Vercel
+## 2. Link the project (once)
 
-1. [vercel.com/new](https://vercel.com/new) → **Import** your repository
-2. Framework preset should auto-detect as **Next.js** — leave the build
-   settings alone
-3. **Don't deploy yet** — add the environment variables first (next step)
+From the project root:
 
----
+```bash
+vercel link
+```
 
-## 3. Environment variables — required
+- Set up a new project? **Yes**
+- Project name: `dealflow` (or whatever you prefer)
+- Directory: `./` — accept the default
+- Auto-detected settings: **Yes** (Next.js)
 
-`.env.local` is gitignored (correctly — secrets don't belong in git), so Vercel
-has no idea about your Supabase project. Without these the build fails.
-
-**Vercel → Settings → Environment Variables** — add both, ticked for
-**Production, Preview and Development**:
-
-| Name | Value |
-|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | `https://bjyzchulzbcyjcdbqxjp.supabase.co` |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_pHjQzFTG0Qa6qWB-mEhwyA_yX0XTkH5` |
-
-Then hit **Deploy**.
-
-> If you deployed before adding these, redeploy afterwards — Vercel bakes env
-> vars in at build time.
+This creates a `.vercel/` folder, which is gitignored.
 
 ---
 
-## 4. Point Supabase at the deployed URL
+## 3. Environment variables — do this BEFORE deploying
 
-Once Vercel gives you a URL (e.g. `https://dealflow.vercel.app`):
+`.env.local` never leaves your machine, so Vercel needs its own copy. Without
+these the app builds but every page fails at runtime.
+
+```bash
+vercel env add NEXT_PUBLIC_SUPABASE_URL production
+# paste: https://bjyzchulzbcyjcdbqxjp.supabase.co
+
+vercel env add NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY production
+# paste: sb_publishable_pHjQzFTG0Qa6qWB-mEhwyA_yX0XTkH5
+```
+
+Add them for previews too, so `vercel` (without `--prod`) works as well:
+
+```bash
+vercel env add NEXT_PUBLIC_SUPABASE_URL preview
+vercel env add NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY preview
+```
+
+Check what's set:
+
+```bash
+vercel env ls
+```
+
+---
+
+## 4. Deploy
+
+```bash
+vercel --prod
+```
+
+You'll get a URL like `https://dealflow.vercel.app`.
+
+---
+
+## 5. Point Supabase at that URL
+
+Login redirects break without this.
 
 **Supabase → Authentication → URL Configuration**
 
-- **Site URL**: `https://dealflow.vercel.app`
+- **Site URL**
+  ```
+  https://dealflow.vercel.app
+  ```
+
 - **Redirect URLs** — add every one you use:
   ```
   https://dealflow.vercel.app/auth/callback
+  https://dealflow.vercel.app/**
   http://localhost:3000/auth/callback
-  http://localhost:3001/auth/callback
   ```
 
-Miss this and login redirects break in production.
+  The `/**` wildcard covers Vercel preview deployments, which get their own
+  URLs on every deploy.
 
 ---
 
-## 5. Storage buckets
+## 6. Storage bucket
 
-The schema creates `avatars`, `logos` and `attachments`. Confirm they exist —
-**Supabase → Storage**. If `logos` is missing, logo upload fails with a clear
-message in the app. Create it as a **public** bucket.
+Logo upload needs a **public** `logos` bucket. The schema creates it, but
+confirm under **Supabase → Storage**. If it's missing the app says so plainly
+when you try to upload.
+
+---
+
+## Redeploying after changes
+
+```bash
+vercel --prod
+```
+
+That's it — it uploads the current folder each time.
+
+> Changed an environment variable? Redeploy afterwards. Vercel bakes
+> `NEXT_PUBLIC_*` values in at build time, so existing deployments keep the old
+> ones.
 
 ---
 
 ## Troubleshooting
 
+**"Your project's URL and Key are required"**
+Step 3 wasn't done, or was done after deploying. Add the variables, then
+`vercel --prod` again.
+
+**Deploys, but login bounces or 404s after sign-in**
+Step 5 — the deployed URL isn't in Supabase's redirect list.
+
 **Build fails on fonts**
-Shouldn't happen — Inter and Outfit are self-hosted in `public/fonts/` and
-committed. Make sure those two `.woff2` files are in your repository.
+Shouldn't happen; Inter and Outfit are self-hosted in `public/fonts/`. Make
+sure both `.woff2` files are present.
 
-**Build fails: "Your project's URL and Key are required"**
-The environment variables from step 3 are missing or not applied to the
-environment being built.
-
-**Deploys, but login redirects to the wrong place**
-Step 4 — the deployed URL isn't in Supabase's redirect list.
-
-**Deploys, but signup 500s**
-Unrelated to Vercel. See `supabase/FIX-500-ERROR.md` — Supabase can't send the
-confirmation email, so either turn confirmation off or connect your own SMTP.
-
----
-
-## Everyday workflow
-
-```bash
-git add -A
-git commit -m "what changed"
-git push
-```
-
-Vercel builds and deploys every push to `main` automatically.
+**Logo upload fails**
+Step 6 — the `logos` bucket is missing or not public.

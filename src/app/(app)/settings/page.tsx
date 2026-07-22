@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   Building2,
   CreditCard,
   KeyRound,
   ShieldAlert,
+  Sparkles,
   UserCircle,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
@@ -17,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { LogoDropzone } from "@/components/shared/logo-dropzone";
 import { ProfilePicture } from "@/components/settings/profile-picture";
@@ -24,10 +27,14 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { RoleLockedBanner } from "@/components/shared/role-locked-banner";
 import { ProviderButtons, hasProviders } from "@/components/auth/provider-buttons";
 import { useCompanyStore } from "@/store/company-store";
-import { useUpdateOrganization, useUploadLogo } from "@/hooks/use-organization";
+import { useSubscription, useUpdateOrganization, useUploadLogo } from "@/hooks/use-organization";
+import { useTeam } from "@/hooks/use-team";
 import { useRole } from "@/hooks/use-role";
+import { useSession } from "@/components/auth/session-provider";
+import { useDeleteOrganization, useUpdateProfile } from "@/hooks/use-profile";
 import type { Role } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
+import { dateLabel } from "@/lib/format";
 
 type TabId = "profile" | "company" | "auth" | "billing" | "danger";
 const TABS: { id: TabId; label: string; icon: typeof UserCircle; roles: Role[] }[] = [
@@ -39,14 +46,31 @@ const TABS: { id: TabId; label: string; icon: typeof UserCircle; roles: Role[] }
 ];
 
 export default function SettingsPage() {
-  const { role, isAdmin, currentUser } = useRole();
+  const router = useRouter();
+  const { role, isAdmin, isOwner, currentUser } = useRole();
+  const { profile, signOut } = useSession();
   const company = useCompanyStore();
   const updateOrg = useUpdateOrganization();
   const uploadLogo = useUploadLogo();
+  const updateProfile = useUpdateProfile();
+  const deleteOrg = useDeleteOrganization();
+  const { data: subscription, isLoading: subLoading } = useSubscription();
+  const { data: team } = useTeam();
+
+  // Seats in use = active members, matching how the database counts them.
+  const seatsUsed = (team ?? []).filter((m) => m.status !== "suspended").length;
+  const seatLimit = subscription?.plans?.seat_limit ?? null;
 
   // Edited locally, saved on "Save changes".
   const [companyName, setCompanyName] = useState(company.name);
   useEffect(() => setCompanyName(company.name), [company.name]);
+
+  const [profileName, setProfileName] = useState("");
+  const [profileTitle, setProfileTitle] = useState("");
+  useEffect(() => {
+    setProfileName(profile?.name ?? "");
+    setProfileTitle(profile?.title ?? "");
+  }, [profile?.name, profile?.title]);
   const visibleTabs = TABS.filter((t) => t.roles.includes(role));
   const [tab, setTab] = useState<TabId>("profile");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -91,19 +115,48 @@ export default function SettingsPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="pname">Full name</Label>
-                    <Input id="pname" defaultValue={currentUser.name} />
+                    <Input
+                      id="pname"
+                      value={profileName}
+                      onChange={(e) => setProfileName(e.target.value)}
+                    />
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="pemail">Email</Label>
-                    <Input id="pemail" type="email" defaultValue={currentUser.email} />
+                    <Input id="pemail" type="email" value={currentUser.email} disabled />
+                    <p className="text-xs text-muted-foreground">
+                      Changing your email needs a confirmation link, which isn&apos;t
+                      available until email sending is set up.
+                    </p>
                   </div>
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="ptitle">Job title</Label>
-                  <Input id="ptitle" placeholder="Account Executive" />
+                  <Input
+                    id="ptitle"
+                    value={profileTitle}
+                    onChange={(e) => setProfileTitle(e.target.value)}
+                    placeholder="Account Executive"
+                  />
                 </div>
                 <div className="flex justify-end">
-                  <Button onClick={() => toast.success("Profile saved")}>Save changes</Button>
+                  <Button
+                    disabled={updateProfile.isPending || !profileName.trim()}
+                    onClick={() =>
+                      updateProfile.mutate(
+                        { name: profileName.trim(), title: profileTitle.trim() },
+                        {
+                          onSuccess: () => toast.success("Profile saved"),
+                          onError: (err) =>
+                            toast.error(
+                              err instanceof Error ? err.message : "Could not save your profile"
+                            ),
+                        }
+                      )
+                    }
+                  >
+                    Save changes
+                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -184,11 +237,21 @@ export default function SettingsPage() {
                 </div>
                 <Separator />
                 <div className="space-y-3">
-                  <p className="text-sm font-medium">Change password</p>
-                  <Input type="password" placeholder="Current password" />
-                  <Input type="password" placeholder="New password" />
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-medium">Change password</p>
+                    <Badge variant="muted" className="gap-1">
+                      <Sparkles className="h-3 w-3" />
+                      Coming soon
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Password changes need a confirmation email, which is switched on once
+                    email delivery is configured for the workspace.
+                  </p>
+                  <Input type="password" placeholder="Current password" disabled />
+                  <Input type="password" placeholder="New password" disabled />
                   <div className="flex justify-end">
-                    <Button variant="outline" onClick={() => toast.success("Password updated")}>
+                    <Button variant="outline" disabled>
                       Update password
                     </Button>
                   </div>
@@ -202,26 +265,76 @@ export default function SettingsPage() {
               <Card>
                 <CardHeader className="flex-row items-center justify-between">
                   <CardTitle>Current plan</CardTitle>
-                  <Badge variant="success">Pro</Badge>
+                  {subscription && (
+                    <Badge
+                      variant={
+                        subscription.status === "active"
+                          ? "success"
+                          : subscription.status === "trialing"
+                          ? "info"
+                          : "warning"
+                      }
+                    >
+                      {subscription.plans?.name ?? subscription.plan_id}
+                      {subscription.status === "trialing" && " · Trial"}
+                    </Badge>
+                  )}
                 </CardHeader>
                 <CardContent className="space-y-5">
-                  <div className="flex items-end gap-1">
-                    <span className="text-3xl font-bold tabular-nums">$24</span>
-                    <span className="mb-1 text-sm text-muted-foreground">/seat/mo · billed yearly</span>
-                  </div>
-                  <div>
-                    <div className="mb-1.5 flex justify-between text-sm">
-                      <span className="text-muted-foreground">Seats used</span>
-                      <span className="font-medium tabular-nums">6 / 10</span>
-                    </div>
-                    <ProgressBar value={60} />
-                  </div>
-                  <div className="flex gap-2">
-                    <Button onClick={() => toast.info("Redirecting to billing portal…")}>
-                      Manage billing
-                    </Button>
-                    <Button variant="outline">Add seats</Button>
-                  </div>
+                  {subLoading ? (
+                    <Skeleton className="h-28" />
+                  ) : !subscription ? (
+                    <p className="text-sm text-muted-foreground">
+                      No subscription found for this workspace.
+                    </p>
+                  ) : (
+                    <>
+                      <div className="flex items-end gap-1">
+                        <span className="font-display text-3xl font-bold tabular-nums">
+                          {formatCurrency(
+                            Number(
+                              subscription.billing_interval === "yearly"
+                                ? subscription.plans?.price_yearly ?? 0
+                                : subscription.plans?.price_monthly ?? 0
+                            )
+                          )}
+                        </span>
+                        <span className="mb-1 text-sm text-muted-foreground">
+                          /seat/mo · billed {subscription.billing_interval}
+                        </span>
+                      </div>
+
+                      {subscription.status === "trialing" && subscription.trial_ends_at && (
+                        <p className="rounded-xl border bg-secondary/40 p-3 text-sm text-muted-foreground">
+                          Your trial runs until {dateLabel(subscription.trial_ends_at)}.
+                        </p>
+                      )}
+
+                      <div>
+                        <div className="mb-1.5 flex justify-between text-sm">
+                          <span className="text-muted-foreground">Seats used</span>
+                          <span className="font-medium tabular-nums">
+                            {seatsUsed}
+                            {seatLimit ? ` / ${seatLimit}` : " / unlimited"}
+                          </span>
+                        </div>
+                        <ProgressBar
+                          value={seatLimit ? Math.min(100, (seatsUsed / seatLimit) * 100) : 0}
+                        />
+                      </div>
+
+                      <p className="text-xs text-muted-foreground">
+                        Need a different plan or more seats? Contact us at{" "}
+                        <a
+                          href="mailto:hello@kazimarketinggroup.co.uk"
+                          className="text-foreground underline underline-offset-2"
+                        >
+                          hello@kazimarketinggroup.co.uk
+                        </a>
+                        . Self-serve billing is coming soon.
+                      </p>
+                    </>
+                  )}
                 </CardContent>
               </Card>
             </div>
@@ -234,14 +347,20 @@ export default function SettingsPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <RoleLockedBanner message="These actions are permanent and cannot be undone." />
-                <div className="flex items-center justify-between rounded-xl border border-danger/20 p-4">
+                <div className="flex items-center justify-between gap-4 rounded-xl border border-danger/20 p-4">
                   <div>
                     <p className="text-sm font-medium">Delete workspace</p>
                     <p className="text-xs text-muted-foreground">
-                      Permanently delete {company.name} and all its data.
+                      Permanently deletes {company.name} — every client, deal, invoice,
+                      task and project, for everyone on the team.
+                      {!isOwner && " Only the workspace owner can do this."}
                     </p>
                   </div>
-                  <Button variant="destructive" onClick={() => setConfirmDelete(true)}>
+                  <Button
+                    variant="destructive"
+                    disabled={!isOwner || deleteOrg.isPending}
+                    onClick={() => setConfirmDelete(true)}
+                  >
                     Delete workspace
                   </Button>
                 </div>
@@ -258,7 +377,21 @@ export default function SettingsPage() {
         description="This permanently deletes your workspace and all associated data. This cannot be undone."
         confirmLabel="Delete forever"
         typedConfirmation={company.name}
-        onConfirm={() => toast.success("Workspace deletion scheduled")}
+        onConfirm={() =>
+          deleteOrg.mutate(undefined, {
+            onSuccess: async () => {
+              toast.success("Workspace deleted");
+              // Their profile went with the organization, so there's nothing
+              // left to sign in to.
+              await signOut();
+              router.replace("/");
+            },
+            onError: (err) =>
+              toast.error(
+                err instanceof Error ? err.message : "Could not delete the workspace"
+              ),
+          })
+        }
       />
     </div>
   );
