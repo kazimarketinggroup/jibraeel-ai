@@ -1,0 +1,143 @@
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+
+/** Signed-in users only. */
+const APP_ROUTES = [
+  "/dashboard",
+  "/deals",
+  "/clients",
+  "/invoices",
+  "/tasks",
+  "/calendar",
+  "/projects",
+  "/team",
+  "/settings",
+  "/notifications",
+  "/onboarding",
+];
+
+/** KMG platform staff only. */
+const ADMIN_ROUTES = ["/admin"];
+
+/** Signed-in users get bounced away from these. */
+const AUTH_ROUTES = ["/login", "/signup"];
+
+/**
+ * Caches "is this user platform staff?" so we don't hit the database on every
+ * single navigation — that lookup was the main source of the sluggishness.
+ * The value only changes when someone is promoted, which is rare.
+ */
+const ROLE_COOKIE = "df_platform";
+
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  const isAppRoute = APP_ROUTES.some((r) => pathname.startsWith(r));
+  const isAdminRoute = ADMIN_ROUTES.some((r) => pathname.startsWith(r));
+  const isAuthRoute = AUTH_ROUTES.some((r) => pathname.startsWith(r));
+
+  // Marketing pages and assets need no session work at all.
+  if (!isAppRoute && !isAdminRoute && !isAuthRoute) {
+    return NextResponse.next({ request });
+  }
+
+  let response = NextResponse.next({ request });
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          response = NextResponse.next({ request });
+          cookiesToSet.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, options)
+          );
+        },
+      },
+    }
+  );
+
+  // Reads the JWT from the cookie — no network round-trip.
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const user = session?.user ?? null;
+
+  if (!user) {
+    if (isAppRoute || isAdminRoute) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      url.searchParams.set("next", pathname);
+      const redirect = NextResponse.redirect(url);
+      redirect.cookies.delete(ROLE_COOKIE);
+      return redirect;
+    }
+    return response;
+  }
+
+  // Resolve platform-staff status from the cookie when we can; only query
+  // the database the first time we see this session.
+  const cached = request.cookies.get(ROLE_COOKIE)?.value;
+  let isSuperAdmin: boolean;
+
+  if (cached === "1" || cached === "0") {
+    isSuperAdmin = cached === "1";
+  } else {
+    const { data: platformAdmin } = await supabase
+      .from("platform_admins")
+      .select("id")
+      .eq("id", user.id)
+      .eq("is_active", true)
+      .maybeSingle();
+
+    isSuperAdmin = !!platformAdmin;
+    response.cookies.set(ROLE_COOKIE, isSuperAdmin ? "1" : "0", {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60, // an hour is plenty; it re-checks after that
+    });
+  }
+
+  if (isAdminRoute && !isSuperAdmin) {
+    return NextResponse.redirect(new URL("/dashboard", request.url));
+  }
+
+  // Platform staff belong on the console, not inside a customer workspace.
+  if (isSuperAdmin && isAppRoute) {
+    return NextResponse.redirect(new URL("/admin", request.url));
+  }
+
+  if (isAuthRoute) {
+    return NextResponse.redirect(
+      new URL(isSuperAdmin ? "/admin" : "/dashboard", request.url)
+    );
+  }
+
+  return response;
+}
+
+export const config = {
+  // Only run on routes that actually need a session check.
+  matcher: [
+    "/dashboard/:path*",
+    "/deals/:path*",
+    "/clients/:path*",
+    "/invoices/:path*",
+    "/tasks/:path*",
+    "/calendar/:path*",
+    "/projects/:path*",
+    "/team/:path*",
+    "/settings/:path*",
+    "/notifications/:path*",
+    "/onboarding/:path*",
+    "/admin/:path*",
+    "/login",
+    "/signup",
+  ],
+};

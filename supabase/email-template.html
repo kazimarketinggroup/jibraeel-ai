@@ -1,0 +1,52 @@
+<!--
+  DealFlow — "Confirm signup" email template
+  =========================================
+  Supabase → Authentication → Emails → Confirm signup
+
+  IMPORTANT
+  ---------
+  • The Subject field must NOT be empty. Use:  Confirm your DealFlow account
+  • Keep {{ .ConfirmationURL }} exactly as written — it's the only variable
+    this template uses. A typo there (or any other {{ }} tag Supabase doesn't
+    recognise) makes the send fail with:
+        500  "Error sending confirmation email"
+    …which also blocks the account from being created.
+-->
+<div style="background-color:#f6f7f9;padding:40px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <div style="max-width:480px;margin:0 auto;background-color:#ffffff;border-radius:16px;padding:40px;border:1px solid #e8eaed;">
+
+    <div style="margin-bottom:32px;">
+      <span style="display:inline-block;width:36px;height:36px;background-color:#111111;border-radius:10px;text-align:center;line-height:36px;color:#ffffff;font-weight:700;font-size:16px;">D</span>
+      <span style="font-size:18px;font-weight:600;color:#111111;letter-spacing:-0.3px;margin-left:8px;vertical-align:middle;">DealFlow</span>
+    </div>
+
+    <h1 style="margin:0 0 12px 0;font-size:24px;font-weight:600;color:#111111;letter-spacing:-0.5px;">
+      Confirm your email
+    </h1>
+
+    <p style="margin:0 0 28px 0;font-size:15px;line-height:1.6;color:#5f6368;">
+      Welcome to DealFlow. Click the button below to activate your account and
+      start setting up your workspace.
+    </p>
+
+    <a href="{{ .ConfirmationURL }}" style="display:inline-block;background-color:#111111;color:#ffffff;text-decoration:none;padding:13px 28px;border-radius:999px;font-size:15px;font-weight:500;">
+      Confirm my email
+    </a>
+
+    <p style="margin:28px 0 0 0;font-size:13px;line-height:1.6;color:#80868b;">
+      If the button doesn't work, paste this link into your browser:
+      <br />
+      <span style="color:#5f6368;word-break:break-all;">{{ .ConfirmationURL }}</span>
+    </p>
+
+    <hr style="border:none;border-top:1px solid #e8eaed;margin:32px 0 20px 0;" />
+
+    <p style="margin:0;font-size:12px;line-height:1.6;color:#9aa0a6;">
+      You received this because someone signed up for DealFlow with this email
+      address. If that wasn't you, you can safely ignore this message.
+    </p>
+    <p style="margin:12px 0 0 0;font-size:12px;color:#9aa0a6;">
+      DealFlow — a Kazi Marketing Group product
+    </p>
+  </div>
+</div>
