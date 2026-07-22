@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { canAccess, type AccessRole } from "@/lib/route-permissions";
 
 /** Signed-in users only. */
 const APP_ROUTES = [
@@ -28,6 +29,13 @@ const AUTH_ROUTES = ["/login", "/signup"];
  * The value only changes when someone is promoted, which is rare.
  */
 const ROLE_COOKIE = "df_platform";
+
+/**
+ * The signed-in user's workspace role, cached the same way. Roles change
+ * rarely (an admin promoting someone), so a short TTL keeps navigation free
+ * of database round-trips while staying responsive to real changes.
+ */
+const ORG_ROLE_COOKIE = "df_role";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -83,7 +91,9 @@ export async function middleware(request: NextRequest) {
       url.pathname = "/login";
       url.searchParams.set("next", pathname);
       const redirect = NextResponse.redirect(url);
+      // Never let a cached role outlive the session it belonged to.
       redirect.cookies.delete(ROLE_COOKIE);
+      redirect.cookies.delete(ORG_ROLE_COOKIE);
       return redirect;
     }
     return response;
@@ -122,6 +132,38 @@ export async function middleware(request: NextRequest) {
   // what made the app sluggish before. Enforcement is already in two places
   // that cost nothing per-request: RLS returns no rows for a locked
   // workspace, and AppShell renders the lock screen instead of the app.
+
+  // Role-based route access. Sidebar hiding is a courtesy; this is the gate.
+  if (isAppRoute && !isSuperAdmin) {
+    const cachedRole = request.cookies.get(ORG_ROLE_COOKIE)?.value as
+      | AccessRole
+      | undefined;
+
+    let role: AccessRole | undefined = cachedRole;
+
+    if (!role) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("org_role")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      role = (profile?.org_role as AccessRole) ?? "employee";
+      response.cookies.set(ORG_ROLE_COOKIE, role, {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 10 * 60, // short, so a promotion takes effect quickly
+      });
+    }
+
+    if (!canAccess(role, pathname)) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/access-denied";
+      url.searchParams.set("from", pathname);
+      return NextResponse.redirect(url);
+    }
+  }
 
   // Platform staff belong on the console, not inside a customer workspace.
   if (isSuperAdmin && isAppRoute) {

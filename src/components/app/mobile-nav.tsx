@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Wordmark } from "@/components/brand";
-import { NAV_ITEMS, SECONDARY_NAV, type NavItem } from "./nav-config";
+import { NAV_ITEMS, SECONDARY_NAV, visibleNavItems } from "./nav-config";
 import { useRole } from "@/hooks/use-role";
 import { cn } from "@/lib/utils";
 
 export function MobileNav() {
   const pathname = usePathname();
-  const { role } = useRole();
-  const visible = (item: NavItem) => item.roles.includes(role);
+  const { orgRole } = useRole();
+  
 
   return (
     <div className="flex h-full flex-col">
@@ -18,7 +18,7 @@ export function MobileNav() {
         <Wordmark />
       </div>
       <nav className="flex-1 space-y-1 px-3 py-2">
-        {[...NAV_ITEMS, ...SECONDARY_NAV].filter(visible).map((item) => {
+        {visibleNavItems([...NAV_ITEMS, ...SECONDARY_NAV], orgRole).map((item) => {
           const active = pathname === item.href || pathname.startsWith(item.href + "/");
           const Icon = item.icon;
           return (

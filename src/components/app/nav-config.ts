@@ -12,11 +12,17 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/lib/types";
+import { canAccess, type AccessRole } from "@/lib/route-permissions";
 
 export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
+  /**
+   * Legacy field, kept for the two-value `Role` used across the UI.
+   * Visibility is actually decided by ROUTE_ACCESS via `visibleNavItems()` —
+   * this stays only so existing callers keep type-checking.
+   */
   roles: Role[];
   /** key into pipeline stage counts, if this item shows a count badge */
   countKey?: "deals" | "tasks";
@@ -37,3 +43,12 @@ export const SECONDARY_NAV: NavItem[] = [
   { href: "/notifications", label: "Notifications", icon: Bell, roles: ["admin", "employee"] },
   { href: "/settings", label: "Settings", icon: Settings, roles: ["admin", "employee"] },
 ];
+
+/**
+ * Nav items this role may actually open, decided by the same map middleware
+ * enforces. Hiding a link is a courtesy — ROUTE_ACCESS is the real gate — but
+ * the two should never disagree.
+ */
+export function visibleNavItems(items: NavItem[], role: AccessRole): NavItem[] {
+  return items.filter((item) => canAccess(role, item.href));
+}

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { PanelLeftClose, PanelLeft } from "lucide-react";
 import { Wordmark, Logo } from "@/components/brand";
-import { NAV_ITEMS, SECONDARY_NAV, type NavItem } from "./nav-config";
+import { NAV_ITEMS, SECONDARY_NAV, visibleNavItems, type NavItem } from "./nav-config";
 import { useRole } from "@/hooks/use-role";
 import { useUIStore } from "@/store/ui-store";
 import { useDeals } from "@/hooks/use-deals";
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { role, currentUser } = useRole();
+  const { orgRole, currentUser } = useRole();
   const collapsed = useUIStore((s) => s.sidebarCollapsed);
   const toggle = useUIStore((s) => s.toggleSidebar);
 
@@ -26,7 +26,7 @@ export function Sidebar() {
     tasks: tasks?.filter((t) => t.status !== "done").length,
   };
 
-  const visible = (item: NavItem) => item.roles.includes(role);
+  
 
   return (
     <aside
@@ -40,7 +40,7 @@ export function Sidebar() {
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2 no-scrollbar">
-        {NAV_ITEMS.filter(visible).map((item) => (
+        {visibleNavItems(NAV_ITEMS, orgRole).map((item) => (
           <NavLink
             key={item.href}
             item={item}
@@ -52,7 +52,7 @@ export function Sidebar() {
 
         <div className="my-3 h-px bg-border" />
 
-        {SECONDARY_NAV.filter(visible).map((item) => (
+        {visibleNavItems(SECONDARY_NAV, orgRole).map((item) => (
           <NavLink
             key={item.href}
             item={item}
@@ -70,7 +70,7 @@ export function Sidebar() {
           {!collapsed && (
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{currentUser.name}</p>
-              <p className="truncate text-xs capitalize text-muted-foreground">{role}</p>
+              <p className="truncate text-xs capitalize text-muted-foreground">{orgRole}</p>
             </div>
           )}
         </div>
