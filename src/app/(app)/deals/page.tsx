@@ -22,7 +22,6 @@ import { DealStageBadge } from "@/components/shared/status-badge";
 import { MemberAvatar } from "@/components/shared/avatar-stack";
 import { EmptyState } from "@/components/shared/empty-state";
 import { RequireRole } from "@/components/shared/require-role";
-import { RoleLockedBanner } from "@/components/shared/role-locked-banner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -46,7 +45,7 @@ const stageDot: Record<DealStage, string> = {
 const PAGE_SIZE = 6;
 
 export default function DealsPage() {
-  const { isAdmin, isEmployee, currentUser } = useRole();
+  const { isAdmin } = useRole();
   const { data: deals, isLoading } = useDeals();
   const [view, setView] = useState<"board" | "list">("list");
   const [query, setQuery] = useState("");
@@ -57,10 +56,8 @@ export default function DealsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingDeal, setEditingDeal] = useState<Deal | undefined>();
 
-  // Employees see only deals they own/are linked to (read-only).
   const scoped = useMemo(() => {
     let list = deals ?? [];
-    if (isEmployee) list = list.filter((d) => d.ownerId === currentUser.id);
     if (query) {
       const q = query.toLowerCase();
       list = list.filter(
@@ -69,13 +66,9 @@ export default function DealsPage() {
     }
     if (stageFilter !== "all") list = list.filter((d) => d.stage === stageFilter);
     return list;
-  }, [deals, isEmployee, currentUser.id, query, stageFilter]);
+  }, [deals, query, stageFilter]);
 
-  const allScoped = useMemo(() => {
-    let list = deals ?? [];
-    if (isEmployee) list = list.filter((d) => d.ownerId === currentUser.id);
-    return list;
-  }, [deals, isEmployee, currentUser.id]);
+  const allScoped = useMemo(() => deals ?? [], [deals]);
 
   // KPI metrics
   const activeDeals = allScoped.filter((d) => d.stage !== "won" && d.stage !== "lost");
@@ -146,7 +139,7 @@ export default function DealsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Deals"
-        subtitle={isEmployee ? "Deals you're linked to." : "Manage your sales pipeline."}
+        subtitle="Manage your sales pipeline."
         action={
           <RequireRole allow={["admin"]}>
             <Button onClick={openCreate}>
@@ -168,10 +161,6 @@ export default function DealsPage() {
           <KpiTile icon={DollarSign} label="Closed Won" value={formatCurrency(closedWon)} sub="Revenue closed" />
           <KpiTile icon={Target} label="Win Rate" value={`${winRate}%`} sub="Conversion rate" />
         </div>
-      )}
-
-      {isEmployee && (
-        <RoleLockedBanner message="Read-only view — you can browse deals you're linked to, but only admins can edit the pipeline." />
       )}
 
       {/* controls: search + legend + view toggle */}

@@ -17,7 +17,7 @@ import { useActivities } from "@/hooks/use-notifications";
 import { useRole } from "@/hooks/use-role";
 import { PIPELINE_GROWTH } from "@/lib/mock-data";
 import { DEAL_STAGES } from "@/lib/types";
-import { formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import { isDueToday, isOverdue } from "@/lib/format";
 
 const stageColors: Record<string, string> = {
@@ -35,9 +35,10 @@ export default function DashboardPage() {
   const { data: tasks, isLoading: tasksLoading } = useTasks();
   const { data: activities } = useActivities();
 
-  const scopedDeals = isEmployee
-    ? deals?.filter((d) => d.ownerId === currentUser.id)
-    : deals;
+  // Employees take no part in sales, so no deal data reaches their view —
+  // the queries return nothing for them anyway (RLS), but not asking at all
+  // keeps the dashboard honest rather than showing a row of zeroes.
+  const scopedDeals = isEmployee ? [] : deals;
   const scopedTasks = isEmployee
     ? tasks?.filter((t) => t.assigneeIds.includes(currentUser.id))
     : tasks;
@@ -52,6 +53,16 @@ export default function DashboardPage() {
   const dueToday =
     scopedTasks?.filter((t) => t.status !== "done" && (isDueToday(t.dueDate) || isOverdue(t.dueDate)))
       .length ?? 0;
+
+  // Employee-facing figures: their own workload rather than sales numbers.
+  const myOpenTasks = scopedTasks?.filter((t) => t.status !== "done").length ?? 0;
+  const completedThisWeek =
+    scopedTasks?.filter((t) => {
+      if (t.status !== "done") return false;
+      const weekAgo = new Date();
+      weekAgo.setDate(weekAgo.getDate() - 7);
+      return new Date(t.createdAt) >= weekAgo;
+    }).length ?? 0;
 
   const distribution = DEAL_STAGES.map((s) => ({
     label: s.label,
@@ -87,21 +98,39 @@ export default function DashboardPage() {
           ))}
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <KpiCard
-            index={0}
-            label={isEmployee ? "My pipeline" : "Pipeline value"}
-            value={pipelineValue}
-            format={(n) => formatCurrency(n)}
-            trend={12}
-            sparkline={[3, 5, 4, 6, 7, 6, 8, 9]}
-          />
-          <KpiCard index={1} label="Deals won" value={dealsWon} trend={8} sparkline={[1, 2, 2, 3, 3, 4, 4, 5]} />
-          <KpiCard index={2} label="Active deals" value={activeDeals} trend={-3} sparkline={[6, 5, 6, 7, 6, 6, 5, 5]} />
-          <KpiCard index={3} label="Tasks due today" value={dueToday} trend={0} sparkline={[2, 1, 3, 2, 4, 3, 2, 3]} />
+        <div
+          className={cn(
+            "grid gap-4 sm:grid-cols-2",
+            isEmployee ? "lg:grid-cols-3" : "lg:grid-cols-4"
+          )}
+        >
+          {isEmployee ? (
+            // An employee's day is tasks and projects, not pipeline.
+            <>
+              <KpiCard index={0} label="My open tasks" value={myOpenTasks} />
+              <KpiCard index={1} label="Due today" value={dueToday} />
+              <KpiCard index={2} label="Completed this week" value={completedThisWeek} />
+            </>
+          ) : (
+            <>
+              <KpiCard
+                index={0}
+                label="Pipeline value"
+                value={pipelineValue}
+                format={(n) => formatCurrency(n)}
+                trend={12}
+                sparkline={[3, 5, 4, 6, 7, 6, 8, 9]}
+              />
+              <KpiCard index={1} label="Deals won" value={dealsWon} trend={8} sparkline={[1, 2, 2, 3, 3, 4, 4, 5]} />
+              <KpiCard index={2} label="Active deals" value={activeDeals} trend={-3} sparkline={[6, 5, 6, 7, 6, 6, 5, 5]} />
+              <KpiCard index={3} label="Tasks due today" value={dueToday} trend={0} sparkline={[2, 1, 3, 2, 4, 3, 2, 3]} />
+            </>
+          )}
         </div>
       )}
 
+      {/* Pipeline charts are sales reporting — nothing for an employee here. */}
+      {!isEmployee && (
       <div className="grid gap-6 lg:grid-cols-3">
         {/* pipeline growth */}
         <Card className="lg:col-span-2">
@@ -138,6 +167,7 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+      )}
 
       {/* activity + upcoming */}
       <div className="grid gap-6 lg:grid-cols-3">

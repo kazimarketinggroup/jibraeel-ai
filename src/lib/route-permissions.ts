@@ -23,12 +23,14 @@ export const ROUTE_ACCESS: Record<string, AccessRole[]> = {
   "/notifications": ["owner", "admin", "employee"],
   "/onboarding": ["owner", "admin", "employee"],
 
-  // Employees reach these but see a reduced view (enforced by RLS):
-  //   deals   — only deals they own, read-only
-  //   clients — read-only directory
-  //   team    — read-only directory
-  "/deals": ["owner", "admin", "employee"],
-  "/clients": ["owner", "admin", "employee"],
+  // Sales lives with owners and admins. Employees take no part in deals, so
+  // they don't reach the pipeline or the client list that hangs off it.
+  "/deals": ["owner", "admin"],
+  "/clients": ["owner", "admin"],
+
+  // Team stays open to everyone: it isn't a read-only page for its own sake,
+  // it's how people find colleagues to assign tasks to, add to projects and
+  // mention in comments. Managing members is still admin-only, inside.
   "/team": ["owner", "admin", "employee"],
 
   // Billing and money: admins and owners only. RLS on `invoices` already
