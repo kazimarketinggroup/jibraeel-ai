@@ -27,15 +27,37 @@ const AUTH_ROUTES = ["/login", "/signup"];
  * Caches "is this user platform staff?" so we don't hit the database on every
  * single navigation — that lookup was the main source of the sluggishness.
  * The value only changes when someone is promoted, which is rare.
+ *
+ * SECURITY: the cached value is bound to the user id it was computed for
+ * (`<userId>:1` / `<userId>:0`) and is only trusted when that id matches the
+ * current session. A bare "1" here was a privilege-escalation bug: it survived
+ * sign-out and applied to whoever logged in next on the same browser, handing
+ * a normal signup the admin console. Never store this unbound.
  */
 const ROLE_COOKIE = "df_platform";
 
 /**
- * The signed-in user's workspace role, cached the same way. Roles change
- * rarely (an admin promoting someone), so a short TTL keeps navigation free
- * of database round-trips while staying responsive to real changes.
+ * The signed-in user's workspace role, cached the same way — and bound to the
+ * user id for the same reason. A stale role must never carry into another
+ * person's session.
  */
 const ORG_ROLE_COOKIE = "df_role";
+
+/**
+ * Read a per-user cached flag. Returns the cached value only when it was
+ * written for this exact user; anything else (bare legacy value, a different
+ * user's id, malformed) is treated as a miss so we re-check the database.
+ */
+function readUserBoundCookie(
+  raw: string | undefined,
+  userId: string
+): string | null {
+  if (!raw) return null;
+  const sep = raw.indexOf(":");
+  if (sep === -1) return null; // legacy unbound value — do not trust
+  if (raw.slice(0, sep) !== userId) return null; // belongs to someone else
+  return raw.slice(sep + 1);
+}
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -99,9 +121,13 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // Resolve platform-staff status from the cookie when we can; only query
-  // the database the first time we see this session.
-  const cached = request.cookies.get(ROLE_COOKIE)?.value;
+  // Resolve platform-staff status from the cookie when we can, but only if it
+  // was cached for THIS user — a cookie from a previous session must never
+  // decide the current one. Otherwise ask the database.
+  const cached = readUserBoundCookie(
+    request.cookies.get(ROLE_COOKIE)?.value,
+    user.id
+  );
   let isSuperAdmin: boolean;
 
   if (cached === "1" || cached === "0") {
@@ -115,7 +141,7 @@ export async function middleware(request: NextRequest) {
       .maybeSingle();
 
     isSuperAdmin = !!platformAdmin;
-    response.cookies.set(ROLE_COOKIE, isSuperAdmin ? "1" : "0", {
+    response.cookies.set(ROLE_COOKIE, `${user.id}:${isSuperAdmin ? "1" : "0"}`, {
       httpOnly: true,
       sameSite: "lax",
       path: "/",
@@ -135,11 +161,14 @@ export async function middleware(request: NextRequest) {
 
   // Role-based route access. Sidebar hiding is a courtesy; this is the gate.
   if (isAppRoute && !isSuperAdmin) {
-    const cachedRole = request.cookies.get(ORG_ROLE_COOKIE)?.value as
-      | AccessRole
-      | undefined;
+    // Same user-binding rule as the platform-staff cookie: only trust a role
+    // that was cached for this exact user.
+    const cachedRole = readUserBoundCookie(
+      request.cookies.get(ORG_ROLE_COOKIE)?.value,
+      user.id
+    ) as AccessRole | null;
 
-    let role: AccessRole | undefined = cachedRole;
+    let role: AccessRole | undefined = cachedRole ?? undefined;
 
     if (!role) {
       const { data: profile } = await supabase
@@ -149,7 +178,7 @@ export async function middleware(request: NextRequest) {
         .maybeSingle();
 
       role = (profile?.org_role as AccessRole) ?? "employee";
-      response.cookies.set(ORG_ROLE_COOKIE, role, {
+      response.cookies.set(ORG_ROLE_COOKIE, `${user.id}:${role}`, {
         httpOnly: true,
         sameSite: "lax",
         path: "/",

@@ -118,6 +118,14 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setProfile(null);
     setOrganization(null);
     setIsSuperAdmin(false);
+    // The cached role cookies (df_platform / df_role) are httpOnly, so the
+    // client can't delete them — only the server can. A hard navigation to
+    // /login hits the middleware with no session, which clears them. Without
+    // this, those cookies would linger until they expired. (They're already
+    // user-bound so they can't escalate anyone, but leave nothing stale.)
+    if (typeof window !== "undefined") {
+      window.location.assign("/login");
+    }
   }, []);
 
   const value = useMemo<SessionState>(
