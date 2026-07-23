@@ -12,8 +12,8 @@ const config: Config = {
     container: {
       center: true,
       padding: "1.5rem",
-      // Narrower max width for a tighter, more focused layout.
-      screens: { "2xl": "1120px" },
+      // Focused max width — a touch wider than tight, short of full 1280.
+      screens: { "2xl": "1200px" },
     },
     extend: {
       fontFamily: {
