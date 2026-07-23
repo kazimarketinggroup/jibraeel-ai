@@ -56,7 +56,7 @@ export default function LandingPage() {
               Everything your business runs on.
             </h2>
             <p className="mt-4 text-lg text-muted-foreground">
-              Stop stitching tools together. DealFlow unifies the whole journey — from first
+              Stop stitching tools together. Jibraeel.ai unifies the whole journey — from first
               touch to final payment.
             </p>
           </Reveal>
@@ -159,7 +159,7 @@ export default function LandingPage() {
                   Your best quarter starts today.
                 </h2>
                 <p className="mx-auto mt-4 max-w-md text-lg text-background/70">
-                  Join thousands of teams closing more, faster, with DealFlow by KMG.
+                  Join thousands of teams closing more, faster, with Jibraeel.ai by KMG.
                 </p>
                 <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
                   <Button size="lg" variant="secondary" asChild>

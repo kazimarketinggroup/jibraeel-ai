@@ -160,7 +160,7 @@ export const MOCK_INVOICES: Invoice[] = [
     id: "inv1", number: "INV-1042", clientName: "Stark Industries", clientEmail: "billing@stark.com",
     clientAddress: "10880 Malibu Point, CA", status: "paid", issuedAt: daysAgo(20), dueAt: daysAgo(5), taxRate: 8,
     lineItems: [
-      { id: "l1", description: "DealFlow Enterprise — 40 seats", quantity: 40, unitPrice: 60 },
+      { id: "l1", description: "Jibraeel.ai Enterprise — 40 seats", quantity: 40, unitPrice: 60 },
       { id: "l2", description: "Onboarding & migration", quantity: 1, unitPrice: 4000 },
     ],
   },

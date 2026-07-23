@@ -213,7 +213,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {mode === "login"
-            ? "Sign in to your DealFlow workspace."
+            ? "Sign in to your Jibraeel.ai workspace."
             : inviteToken
             ? "You've been invited — set up your account to join."
             : "Start your 14-day free trial. No card required."}
@@ -288,7 +288,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       <p className="mt-6 text-center text-sm text-muted-foreground">
         {mode === "login" ? (
           <>
-            New to DealFlow?{" "}
+            New to Jibraeel.ai?{" "}
             <Link href="/signup" className="font-medium text-foreground hover:underline">
               Create an account
             </Link>

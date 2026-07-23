@@ -7,12 +7,12 @@ import { EASE, cn } from "@/lib/utils";
 
 const faqs = [
   {
-    q: "Is DealFlow really free to start?",
+    q: "Is Jibraeel.ai really free to start?",
     a: "Yes. Every plan starts with a 14-day free trial, and no credit card is required. You can invite your team and explore every feature before you decide.",
   },
   {
     q: "Can I manage roles and permissions?",
-    a: "Absolutely. DealFlow ships with Admin and Employee roles out of the box. Admins get full control, while employees see a focused, scoped view of their own deals, tasks, and projects.",
+    a: "Absolutely. Jibraeel.ai ships with Owner, Admin, and Employee roles out of the box. Owners and admins run the sales pipeline and billing, while employees get a focused view of their own tasks, projects, and calendar.",
   },
   {
     q: "Does it handle invoicing and payments?",

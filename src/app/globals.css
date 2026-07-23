@@ -43,8 +43,9 @@
     --danger: 0 65% 51%;
     --info: 217 60% 48%;
 
-    /* KMG brand accent — deep navy, used sparingly */
-    --brand: 222 47% 24%;
+    /* Jibraeel.ai brand accent — a calm, growing green. Used for the mark,
+       small highlights and eyebrows; primary CTAs stay black. */
+    --brand: 152 55% 33%;
     --brand-foreground: 0 0% 100%;
 
     --radius: 1rem;
@@ -85,7 +86,7 @@
     --danger: 0 60% 58%;
     --info: 217 45% 62%;
 
-    --brand: 222 47% 55%;
+    --brand: 152 48% 48%;
     --brand-foreground: 0 0% 100%;
   }
 }

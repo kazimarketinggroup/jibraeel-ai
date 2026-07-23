@@ -4,7 +4,7 @@
  * Email clients are stuck decades behind the web — no flexbox, no external
  * stylesheets, patchy CSS support — so this uses tables and inline styles
  * rather than the app's Tailwind classes. The visual language still follows
- * the DealFlow theme: near-black, generous whitespace, a pill button.
+ * the Jibraeel.ai theme: near-black, generous whitespace, a pill button.
  */
 
 export interface InviteEmailInput {
@@ -39,7 +39,7 @@ function esc(value: string) {
 }
 
 export function inviteEmailSubject(organizationName: string) {
-  return `You've been invited to join ${organizationName} on DealFlow`;
+  return `You've been invited to join ${organizationName} on Jibraeel.ai`;
 }
 
 export function inviteEmailHtml({
@@ -55,9 +55,9 @@ export function inviteEmailHtml({
 
   const intro = inviter
     ? `<strong style="color:#111111;">${inviter}</strong> has invited you to join
-       <strong style="color:#111111;">${org}</strong> on DealFlow as ${ROLE_COPY[role]}.`
+       <strong style="color:#111111;">${org}</strong> on Jibraeel.ai as ${ROLE_COPY[role]}.`
     : `You've been invited to join <strong style="color:#111111;">${org}</strong>
-       on DealFlow as ${ROLE_COPY[role]}.`;
+       on Jibraeel.ai as ${ROLE_COPY[role]}.`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -78,7 +78,7 @@ export function inviteEmailHtml({
               <table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:32px;">
                 <tr>
                   <td style="width:36px;height:36px;background-color:#111111;border-radius:10px;text-align:center;vertical-align:middle;color:#ffffff;font-size:16px;font-weight:700;line-height:36px;">D</td>
-                  <td style="padding-left:10px;font-size:18px;font-weight:600;color:#111111;letter-spacing:-0.3px;">DealFlow</td>
+                  <td style="padding-left:10px;font-size:18px;font-weight:600;color:#111111;letter-spacing:-0.3px;">Jibraeel.ai</td>
                 </tr>
               </table>
 
@@ -121,7 +121,7 @@ export function inviteEmailHtml({
                 If you weren't expecting this, you can ignore this email.
               </p>
               <p style="margin:12px 0 0 0;font-size:12px;color:#9aa0a6;">
-                DealFlow — a Kazi Marketing Group product
+                Jibraeel.ai — a Kazi Marketing Group product
               </p>
 
             </td>
@@ -143,8 +143,8 @@ export function inviteEmailText({
   expiresAt,
 }: InviteEmailInput): string {
   const intro = inviterName
-    ? `${inviterName} has invited you to join ${organizationName} on DealFlow as ${ROLE_COPY[role]}.`
-    : `You've been invited to join ${organizationName} on DealFlow as ${ROLE_COPY[role]}.`;
+    ? `${inviterName} has invited you to join ${organizationName} on Jibraeel.ai as ${ROLE_COPY[role]}.`
+    : `You've been invited to join ${organizationName} on Jibraeel.ai as ${ROLE_COPY[role]}.`;
 
   return [
     `You're invited to ${organizationName}`,
@@ -155,7 +155,7 @@ export function inviteEmailText({
     expiresAt ? `\nThis invitation expires on ${formatDate(expiresAt)}.` : "",
     "",
     "If you weren't expecting this, you can ignore this email.",
-    "DealFlow — a Kazi Marketing Group product",
+    "Jibraeel.ai — a Kazi Marketing Group product",
   ]
     .filter(Boolean)
     .join("\n");

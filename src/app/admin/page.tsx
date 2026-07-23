@@ -29,7 +29,7 @@ export default function AdminOverviewPage() {
     <div className="space-y-8">
       <PageHeader
         title="Platform overview"
-        subtitle="Every organization on DealFlow, and what they're paying."
+        subtitle="Every organization on Jibraeel.ai, and what they're paying."
       />
 
       {isLoading ? (

@@ -145,7 +145,7 @@ export default function OnboardingPage() {
                   <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-foreground text-background">
                     <Logo className="h-9 w-9 bg-transparent text-background" />
                   </div>
-                  <h1 className="text-3xl font-bold tracking-tight">Welcome to DealFlow</h1>
+                  <h1 className="text-3xl font-bold tracking-tight">Welcome to Jibraeel.ai</h1>
                   <p className="mx-auto mt-3 max-w-sm text-muted-foreground">
                     Let's set up your workspace in a few quick steps. This takes about a minute.
                   </p>

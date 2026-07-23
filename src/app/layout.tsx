@@ -27,7 +27,7 @@ const outfit = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "DealFlow by KMG — Close deals. Get paid. Ship work.",
+  title: "Jibraeel.ai — The workspace that runs itself.",
   description:
     "The all-in-one workspace for sales pipeline, invoicing, tasks, and teams. A Kazi Marketing Group product — professional, calm, and fast.",
 };

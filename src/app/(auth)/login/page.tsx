@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { AuthForm } from "@/components/auth/auth-form";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const metadata = { title: "Sign in — DealFlow" };
+export const metadata = { title: "Sign in — Jibraeel.ai" };
 
 export default function LoginPage() {
   return (

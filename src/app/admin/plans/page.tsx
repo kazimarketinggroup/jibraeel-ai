@@ -76,7 +76,7 @@ export default function AdminPlansPage() {
         <CardHeader>
           <CardTitle>Payment history</CardTitle>
           <p className="mt-1 text-sm text-muted-foreground">
-            What organizations have paid for DealFlow.
+            What organizations have paid for Jibraeel.ai.
           </p>
         </CardHeader>
         <CardContent>

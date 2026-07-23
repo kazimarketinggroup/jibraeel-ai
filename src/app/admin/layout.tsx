@@ -32,7 +32,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="flex h-16 items-center gap-2.5 px-5">
           <Logo />
           <div className="leading-none">
-            <p className="font-display text-[15px] font-semibold">DealFlow</p>
+            <p className="font-display text-[15px] font-semibold">Jibraeel.ai</p>
             <p className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
               Platform
             </p>

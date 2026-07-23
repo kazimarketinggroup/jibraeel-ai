@@ -6,7 +6,7 @@ import { ArrowUpRight, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * A realistic DealFlow dashboard rendered inside a browser window frame.
+ * A realistic Jibraeel.ai dashboard rendered inside a browser window frame.
  * Stands in for a product screenshot with soft shadow + scroll parallax.
  */
 export function ProductMockup({ tilt = true }: { tilt?: boolean }) {
@@ -62,7 +62,7 @@ export function ProductMockup({ tilt = true }: { tilt?: boolean }) {
           <span className="h-3 w-3 rounded-full bg-success/50" />
           <div className="mx-auto flex h-6 w-72 items-center justify-center gap-1.5 rounded-md bg-background/70 text-[10px] text-muted-foreground">
             <span className="h-2.5 w-2.5 rounded-full border border-muted-foreground/40" />
-            app.dealflow.io/dashboard
+            app.jibraeel.ai/dashboard
           </div>
         </div>
 
@@ -70,10 +70,12 @@ export function ProductMockup({ tilt = true }: { tilt?: boolean }) {
           {/* mini sidebar */}
           <div className="hidden w-48 shrink-0 border-r p-3 sm:block">
             <div className="mb-5 flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-foreground">
-                <span className="h-2 w-2.5 rounded-sm bg-background" />
-              </span>
-              <span className="text-xs font-semibold">DealFlow</span>
+              <svg viewBox="0 0 28 28" className="h-5 w-5" fill="none" aria-hidden>
+                <path d="M14 25V13" stroke="hsl(var(--brand))" strokeWidth="2.4" strokeLinecap="round" />
+                <path d="M14 14c0-5 3.2-8.4 8.5-8.9C22.9 10 19.6 14 14 14Z" fill="hsl(var(--brand))" />
+                <path d="M14 17c-4.2 0-7-2.8-7.5-7C11 10.4 14 12.8 14 17Z" fill="hsl(var(--brand))" opacity="0.62" />
+              </svg>
+              <span className="text-xs font-semibold">Jibraeel<span className="text-brand">.ai</span></span>
             </div>
             {[
               { l: "Dashboard", active: true },

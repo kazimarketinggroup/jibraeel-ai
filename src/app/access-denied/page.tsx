@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/brand";
 import { AccessDeniedDetail } from "./detail";
 
-export const metadata = { title: "Access denied — DealFlow" };
+export const metadata = { title: "Access denied — Jibraeel.ai" };
 
 /**
  * Where middleware sends someone who opened a route their role can't reach.
@@ -20,7 +20,7 @@ export default function AccessDeniedPage() {
       <header className="relative z-10 flex items-center gap-2.5 px-6 py-5">
         <Logo />
         <span className="font-display text-[17px] font-semibold tracking-tight">
-          DealFlow
+          Jibraeel.ai
         </span>
       </header>
 

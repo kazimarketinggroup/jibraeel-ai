@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { AuthForm } from "@/components/auth/auth-form";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const metadata = { title: "Sign up — DealFlow" };
+export const metadata = { title: "Sign up — Jibraeel.ai" };
 
 export default function SignupPage() {
   // AuthForm reads the query string (invite token, prefilled email), so it

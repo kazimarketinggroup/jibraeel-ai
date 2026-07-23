@@ -49,7 +49,7 @@ export function WorkspaceLocked({
         <div className="flex items-center gap-2.5">
           <Logo />
           <span className="font-display text-[17px] font-semibold tracking-tight">
-            DealFlow
+            Jibraeel.ai
           </span>
         </div>
         <ThemeToggle />
@@ -115,7 +115,7 @@ export function WorkspaceLocked({
               <Button className="mt-7 w-full" size="lg" asChild>
                 <a
                   href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
-                    `Renew DealFlow — ${orgName}`
+                    `Renew Jibraeel.ai — ${orgName}`
                   )}`}
                 >
                   <Mail className="h-4 w-4" /> Renew your plan

@@ -20,12 +20,10 @@ export function Hero() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: EASE }}
-            className="mx-auto mb-7 inline-flex items-center gap-2.5 rounded-full border bg-card/70 py-1.5 pl-1.5 pr-4 text-xs font-medium text-muted-foreground backdrop-blur"
+            className="mx-auto mb-7 inline-flex items-center gap-2 rounded-full border bg-card/70 py-1.5 px-3.5 text-xs font-medium text-muted-foreground backdrop-blur"
           >
-            <span className="rounded-full bg-foreground px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-background">
-              KMG
-            </span>
-            A Kazi Marketing Group product
+            <span className="h-1.5 w-1.5 rounded-full bg-brand" />
+            A Kazi Marketing Group Product
           </motion.div>
 
           <motion.h1
@@ -34,9 +32,9 @@ export function Hero() {
             transition={{ duration: 0.7, ease: EASE, delay: 0.05 }}
             className="font-display text-balance text-5xl font-semibold tracking-[-0.03em] sm:text-6xl md:text-[76px] md:leading-[1.02]"
           >
-            The workspace where
+            Introducing Jibraeel<span className="text-brand">.ai</span>.
             <br />
-            <span className="text-muted-foreground">business gets done.</span>
+            <span className="text-muted-foreground">The workspace that runs itself.</span>
           </motion.h1>
 
           <motion.p
@@ -45,8 +43,8 @@ export function Hero() {
             transition={{ duration: 0.7, ease: EASE, delay: 0.12 }}
             className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground"
           >
-            Pipeline, invoicing, tasks, and teams — unified in one calm, professional
-            workspace. Built by Kazi Marketing Group for teams that move fast.
+            Pipeline, invoicing, tasks, and your whole team in one calm workspace.
+            Built by Kazi Marketing Group for teams that move fast.
           </motion.p>
 
           <motion.div

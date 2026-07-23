@@ -66,13 +66,13 @@ export function GoogleConnectBanner() {
             </DialogTitle>
             <DialogDescription>
               Two-way sync is on the way. Once it lands you'll be able to pull your Google
-              events into DealFlow and push meetings back out.
+              events into Jibraeel.ai and push meetings back out.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3">
             <SyncToggleRow label="Import Google events" hint="Show your Google meetings here" />
-            <SyncToggleRow label="Export DealFlow events" hint="Push meetings to Google" />
+            <SyncToggleRow label="Export Jibraeel.ai events" hint="Push meetings to Google" />
             <SyncToggleRow label="Sync task due dates" hint="Mirror due dates as all-day events" />
           </div>
 

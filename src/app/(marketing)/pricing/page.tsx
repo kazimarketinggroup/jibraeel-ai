@@ -2,7 +2,7 @@ import { PricingTable } from "@/components/marketing/pricing-table";
 import { FAQAccordion } from "@/components/marketing/faq-accordion";
 import { Reveal } from "@/components/marketing/reveal";
 
-export const metadata = { title: "Pricing — DealFlow" };
+export const metadata = { title: "Pricing — Jibraeel.ai" };
 
 export default function PricingPage() {
   return (

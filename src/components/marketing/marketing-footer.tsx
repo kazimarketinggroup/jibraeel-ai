@@ -75,7 +75,7 @@ export function MarketingFooter() {
 
         <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t pt-8 sm:flex-row">
           <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} DealFlow. All rights reserved.
+            © {new Date().getFullYear()} Jibraeel.ai. All rights reserved.
           </p>
           <Link
             href="https://www.kazimarketinggroup.co.uk/"
