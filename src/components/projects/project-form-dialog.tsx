@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
+import { Check } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -16,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { MemberAvatar } from "@/components/shared/avatar-stack";
 import {
   Select,
   SelectContent,
@@ -25,6 +28,8 @@ import {
 } from "@/components/ui/select";
 import { useCreateProject } from "@/hooks/use-projects";
 import { useRole } from "@/hooks/use-role";
+import { useTeam } from "@/hooks/use-team";
+import { cn } from "@/lib/utils";
 
 const schema = z.object({
   name: z.string().min(2, "Required"),
@@ -43,6 +48,8 @@ export function ProjectFormDialog({
 }) {
   const create = useCreateProject();
   const { currentUser } = useRole();
+  const { data: team } = useTeam();
+  const [assignees, setAssignees] = useState<string[]>([]);
   const {
     register,
     handleSubmit,
@@ -54,6 +61,18 @@ export function ProjectFormDialog({
     defaultValues: { name: "", status: "planning" },
   });
 
+  // Everyone in the workspace except the creator — the creator is always the
+  // lead, so they're not offered as a pickable assignee.
+  const assignable = (team ?? []).filter(
+    (m) => m.status === "active" && m.id !== currentUser.id
+  );
+
+  function toggle(id: string) {
+    setAssignees((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  }
+
   function onSubmit(values: FormValues) {
     create.mutate(
       {
@@ -61,12 +80,17 @@ export function ProjectFormDialog({
         description: values.description,
         status: values.status,
         dueDate: values.dueDate ? new Date(values.dueDate).toISOString() : undefined,
-        members: [{ memberId: currentUser.id, role: "lead" }],
+        // Creator leads; everyone picked joins as a contributor.
+        members: [
+          { memberId: currentUser.id, role: "lead" as const },
+          ...assignees.map((id) => ({ memberId: id, role: "contributor" as const })),
+        ],
       },
       {
         onSuccess: () => {
           toast.success("Project created");
           reset();
+          setAssignees([]);
           onOpenChange(false);
         },
       }
@@ -116,6 +140,57 @@ export function ProjectFormDialog({
               <Input id="pdue" type="date" {...register("dueDate")} />
             </div>
           </div>
+
+          {/* Assign teammates up front, rather than adding them one by one
+              afterward. The creator is the lead automatically. */}
+          <div className="space-y-1.5">
+            <Label>Assign team members</Label>
+            {assignable.length === 0 ? (
+              <p className="rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
+                No other members yet. Invite teammates from the Team page, then assign them here.
+              </p>
+            ) : (
+              <div className="max-h-44 space-y-1 overflow-y-auto rounded-xl border p-1">
+                {assignable.map((m) => {
+                  const picked = assignees.includes(m.id);
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => toggle(m.id)}
+                      className={cn(
+                        "flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors",
+                        picked ? "bg-accent/50" : "hover:bg-accent/30"
+                      )}
+                    >
+                      <MemberAvatar member={{ name: m.name }} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{m.name}</p>
+                        <p className="truncate text-xs capitalize text-muted-foreground">
+                          {m.title ?? m.orgRole}
+                        </p>
+                      </div>
+                      <span
+                        className={cn(
+                          "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors",
+                          picked ? "border-foreground bg-foreground text-background" : "border-input"
+                        )}
+                      >
+                        {picked && <Check className="h-3.5 w-3.5" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {assignees.length > 0 && (
+              <p className="text-xs text-muted-foreground">
+                {assignees.length} teammate{assignees.length > 1 ? "s" : ""} will join as
+                contributors.
+              </p>
+            )}
+          </div>
+
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
