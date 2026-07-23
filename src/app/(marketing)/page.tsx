@@ -30,7 +30,7 @@ export default function LandingPage() {
       <Hero />
 
       {/* social proof */}
-      <section className="border-y py-12">
+      <section className="border-y py-16">
         <div className="container">
           <p className="text-center text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
             Trusted by fast-moving teams across the Kazi Marketing Group network
@@ -52,7 +52,7 @@ export default function LandingPage() {
             <p className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               One workspace
             </p>
-            <h2 className="font-display text-balance text-[40px] font-normal leading-[1.1] tracking-[-0.02em] sm:text-[50px]">
+            <h2 className="font-display text-balance text-[40px] font-normal leading-[1.1] tracking-[-0.02em] sm:text-[50px] lg:whitespace-nowrap lg:text-[44px]">
               Everything your business runs on.
             </h2>
             <p className="mt-4 text-lg text-muted-foreground">
@@ -138,7 +138,7 @@ export default function LandingPage() {
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="scroll-mt-24 py-24">
+      <section id="faq" className="scroll-mt-24 py-24 sm:py-32">
         <div className="container">
           <Reveal className="mx-auto mb-14 max-w-2xl text-center">
             <h2 className="font-display text-balance text-[40px] font-normal leading-[1.1] tracking-[-0.02em] sm:text-[50px]">
@@ -150,7 +150,7 @@ export default function LandingPage() {
       </section>
 
       {/* final CTA */}
-      <section className="py-24">
+      <section className="py-24 sm:py-32">
         <div className="container">
           <Reveal>
             <div className="relative overflow-hidden rounded-3xl border bg-foreground px-8 py-20 text-center text-background">

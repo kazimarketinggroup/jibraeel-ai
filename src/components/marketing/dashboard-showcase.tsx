@@ -19,7 +19,7 @@ export function DashboardShowcase() {
   const max = Math.max(...revenue);
 
   return (
-    <section className="py-24 sm:py-28">
+    <section className="py-24 sm:py-32">
       <div className="container">
         <Reveal className="mx-auto mb-14 max-w-2xl text-center">
           <p className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">
