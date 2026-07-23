@@ -3,27 +3,16 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 
-// Fonts are self-hosted from `public/fonts` rather than fetched from Google
-// at build time. Both are variable fonts, so one file covers every weight,
-// and the build no longer needs network access.
-
-// Body — Inter: neutral and highly readable in dense UI (tables, forms).
-const inter = localFont({
-  src: "../../public/fonts/inter-latin.woff2",
+// One typeface across the whole product: Outfit, self-hosted from
+// `public/fonts`. It's a variable font, so a single file covers every weight.
+// It's exposed as `--font-sans`, which Tailwind's font-sans and font-display
+// both resolve to — no second family is loaded, so nothing else can linger.
+const outfit = localFont({
+  src: "../../public/fonts/outfit-latin.woff2",
   variable: "--font-sans",
   display: "swap",
   weight: "100 900",
-  fallback: ["-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
-});
-
-// Display — Outfit: clean geometric with an even, calm rhythm. Carries the
-// large headline sizes without competing with the body text.
-const outfit = localFont({
-  src: "../../public/fonts/outfit-latin.woff2",
-  variable: "--font-display",
-  display: "swap",
-  weight: "100 900",
-  fallback: ["-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
+  fallback: ["sans-serif"],
 });
 
 export const metadata: Metadata = {
@@ -41,7 +30,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${outfit.variable}`}
+      className={outfit.variable}
     >
       <body className="font-sans">
         <Providers>{children}</Providers>

@@ -4,9 +4,10 @@
 
 @layer base {
   :root {
-    /* Offline-safe font stacks for the app shell and marketing pages */
-    --font-sans: "Segoe UI", "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
-    --font-display: "Segoe UI", "SF Pro Display", "Inter", "Helvetica Neue", Arial, sans-serif;
+    /* --font-sans is provided by next/font (Outfit) on the <html> element.
+       Tailwind's font-sans / font-display both resolve to it, so the whole
+       product renders in Outfit. No hardcoded fallback here — that would
+       shadow the real webfont and pin the UI to a system font. */
 
     /* Light — pure white background, black content (KMG house style) */
     --background: 0 0% 100%;

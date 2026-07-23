@@ -12,33 +12,17 @@ const config: Config = {
     container: {
       center: true,
       padding: "1.5rem",
-      screens: { "2xl": "1280px" },
+      // Narrower max width for a tighter, more focused layout.
+      screens: { "2xl": "1120px" },
     },
     extend: {
       fontFamily: {
-        // Professional, offline-safe sans stack (corporate SaaS feel).
-        // Swap in a self-hosted webfont via --font-sans if required.
-        sans: [
-          "var(--font-sans)",
-          "-apple-system",
-          "BlinkMacSystemFont",
-          "Segoe UI",
-          "SF Pro Text",
-          "system-ui",
-          "Roboto",
-          "Helvetica Neue",
-          "Arial",
-          "sans-serif",
-        ],
-        // Display family for headlines — refined, editorial.
-        display: [
-          "var(--font-display)",
-          "SF Pro Display",
-          "-apple-system",
-          "Segoe UI",
-          "system-ui",
-          "sans-serif",
-        ],
+        // Outfit everywhere — one self-hosted variable font (--font-sans),
+        // falling back only to the generic sans-serif, exactly as requested.
+        sans: ["var(--font-sans)", "sans-serif"],
+        // Headlines use the same family; kept as a separate token so existing
+        // `font-display` classes keep working.
+        display: ["var(--font-sans)", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",
