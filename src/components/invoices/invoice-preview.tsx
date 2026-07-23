@@ -1,6 +1,5 @@
 "use client";
 
-import { Logo } from "@/components/brand";
 import { useCompanyStore } from "@/store/company-store";
 import type { Invoice, InvoiceLineItem } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
@@ -29,14 +28,15 @@ export function InvoicePreview({ data }: { data: PreviewData | Invoice }) {
       {/* header */}
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-3">
-          {company.logoDataUrl ? (
+          {/* The invoice carries the customer's OWN brand, never Jibraeel's.
+              With an uploaded logo we show it; without one, the company name
+              stands in for the mark rather than a placeholder logo. */}
+          {company.logoDataUrl && (
             <img src={company.logoDataUrl} alt="" className="h-10 w-10 rounded-lg object-contain" />
-          ) : (
-            <Logo className="h-10 w-10 rounded-lg" />
           )}
           <div>
-            <p className="font-semibold">{company.name}</p>
-            <p className="text-xs text-neutral-500">{company.industry}</p>
+            <p className="font-semibold">{company.name || "Your company"}</p>
+            {company.industry && <p className="text-xs text-neutral-500">{company.industry}</p>}
           </div>
         </div>
         <div className="text-right">

@@ -1,22 +1,27 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { PanelLeftClose, PanelLeft } from "lucide-react";
+import { PanelLeftClose, PanelLeft, LogOut } from "lucide-react";
 import { Wordmark, Logo } from "@/components/brand";
 import { NAV_ITEMS, SECONDARY_NAV, visibleNavItems, type NavItem } from "./nav-config";
 import { useRole } from "@/hooks/use-role";
 import { useUIStore } from "@/store/ui-store";
 import { useDeals } from "@/hooks/use-deals";
 import { useTasks } from "@/hooks/use-tasks";
+import { useSession } from "@/components/auth/session-provider";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { cn } from "@/lib/utils";
 
 export function Sidebar() {
   const pathname = usePathname();
   const { orgRole, currentUser } = useRole();
+  const { signOut } = useSession();
   const collapsed = useUIStore((s) => s.sidebarCollapsed);
   const toggle = useUIStore((s) => s.toggleSidebar);
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
   const { data: deals } = useDeals();
   const { data: tasks } = useTasks();
@@ -26,8 +31,6 @@ export function Sidebar() {
     tasks: tasks?.filter((t) => t.status !== "done").length,
   };
 
-  
-
   return (
     <aside
       className={cn(
@@ -35,9 +38,33 @@ export function Sidebar() {
         collapsed ? "w-[76px]" : "w-64"
       )}
     >
-      <div className={cn("flex h-16 items-center px-4", collapsed ? "justify-center" : "justify-between")}>
-        {collapsed ? <Logo /> : <Wordmark />}
-      </div>
+      {/* Header: full logo when open (toggle to its right), favicon when
+          collapsed (toggle stacked beneath so both fit the narrow rail). */}
+      {collapsed ? (
+        <div className="flex flex-col items-center gap-1.5 pt-4">
+          <Logo />
+          <button
+            onClick={toggle}
+            aria-label="Expand sidebar"
+            title="Expand"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <PanelLeft className="h-4 w-4" />
+          </button>
+        </div>
+      ) : (
+        <div className="flex h-16 items-center justify-between gap-2 px-4">
+          <Wordmark />
+          <button
+            onClick={toggle}
+            aria-label="Collapse sidebar"
+            title="Collapse"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <PanelLeftClose className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2 no-scrollbar">
         {visibleNavItems(NAV_ITEMS, orgRole).map((item) => (
@@ -74,17 +101,28 @@ export function Sidebar() {
             </div>
           )}
         </div>
+        {/* Sign out lives here now, where the collapse toggle used to be. */}
         <button
-          onClick={toggle}
+          onClick={() => setConfirmLogout(true)}
+          title={collapsed ? "Sign out" : undefined}
           className={cn(
-            "mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+            "mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-danger/10 hover:text-danger",
             collapsed && "justify-center"
           )}
         >
-          {collapsed ? <PanelLeft className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-          {!collapsed && <span>Collapse</span>}
+          <LogOut className="h-4 w-4" />
+          {!collapsed && <span>Sign out</span>}
         </button>
       </div>
+
+      <ConfirmDialog
+        open={confirmLogout}
+        onOpenChange={setConfirmLogout}
+        title="Sign out?"
+        description="You'll need to sign in again to get back to your workspace."
+        confirmLabel="Sign out"
+        onConfirm={() => void signOut()}
+      />
     </aside>
   );
 }
