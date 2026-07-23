@@ -15,7 +15,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { LogoDropzone } from "@/components/shared/logo-dropzone";
-import { Logo } from "@/components/brand";
+import Image from "next/image";
+import favicon from "../../../public/favIcon.png";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { toast } from "sonner";
 import {
@@ -111,7 +112,7 @@ export default function OnboardingPage() {
     <div className="relative flex min-h-screen flex-col">
       <div className="pointer-events-none absolute inset-0 grid-fade opacity-60" />
       <header className="relative z-10 flex items-center justify-between px-6 py-5">
-        <Logo />
+        <Image src={favicon} alt="Jibraeel.ai" priority className="h-8 w-8" />
         <ThemeToggle />
       </header>
 
@@ -142,9 +143,12 @@ export default function OnboardingPage() {
             >
               {step === 0 && (
                 <div className="text-center">
-                  <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-foreground text-background">
-                    <Logo className="h-9 w-9 bg-transparent text-background" />
-                  </div>
+                  <Image
+                    src={favicon}
+                    alt="Jibraeel.ai"
+                    priority
+                    className="mx-auto mb-6 h-16 w-16 object-contain"
+                  />
                   <h1 className="text-3xl font-bold tracking-tight">Welcome to Jibraeel.ai</h1>
                   <p className="mx-auto mt-3 max-w-sm text-muted-foreground">
                     Let's set up your workspace in a few quick steps. This takes about a minute.

@@ -36,7 +36,7 @@ export function FeatureSection({
           <Icon className="h-3.5 w-3.5" />
           {eyebrow}
         </div>
-        <h3 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h3>
+        <h3 className="font-display text-balance text-[34px] font-normal leading-[1.12] tracking-[-0.02em] sm:text-[42px]">{title}</h3>
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{description}</p>
         <ul className="mt-6 space-y-3">
           {points.map((p) => (

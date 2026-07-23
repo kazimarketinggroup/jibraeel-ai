@@ -25,7 +25,7 @@ export function DashboardShowcase() {
           <p className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             Your numbers, at a glance
           </p>
-          <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
+          <h2 className="font-display text-balance text-[40px] font-normal leading-[1.1] tracking-[-0.02em] sm:text-[50px]">
             Clarity the moment you log in
           </h2>
           <p className="mt-4 text-lg text-muted-foreground">

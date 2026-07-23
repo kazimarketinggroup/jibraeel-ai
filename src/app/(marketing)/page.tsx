@@ -52,7 +52,7 @@ export default function LandingPage() {
             <p className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               One workspace
             </p>
-            <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
+            <h2 className="font-display text-balance text-[40px] font-normal leading-[1.1] tracking-[-0.02em] sm:text-[50px]">
               Everything your business runs on.
             </h2>
             <p className="mt-4 text-lg text-muted-foreground">
@@ -126,7 +126,7 @@ export default function LandingPage() {
       <section id="pricing" className="scroll-mt-24 py-24 sm:py-32">
         <div className="container">
           <Reveal className="mx-auto mb-14 max-w-2xl text-center">
-            <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
+            <h2 className="font-display text-balance text-[40px] font-normal leading-[1.1] tracking-[-0.02em] sm:text-[50px]">
               Simple pricing. No surprises.
             </h2>
             <p className="mt-4 text-lg text-muted-foreground">
@@ -141,7 +141,7 @@ export default function LandingPage() {
       <section id="faq" className="scroll-mt-24 py-24">
         <div className="container">
           <Reveal className="mx-auto mb-14 max-w-2xl text-center">
-            <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
+            <h2 className="font-display text-balance text-[40px] font-normal leading-[1.1] tracking-[-0.02em] sm:text-[50px]">
               Questions, answered
             </h2>
           </Reveal>
@@ -155,7 +155,7 @@ export default function LandingPage() {
           <Reveal>
             <div className="relative overflow-hidden rounded-3xl border bg-foreground px-8 py-20 text-center text-background">
               <div className="relative mx-auto max-w-2xl">
-                <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
+                <h2 className="font-display text-balance text-[40px] font-normal leading-[1.1] tracking-[-0.02em] sm:text-[50px]">
                   Your best quarter starts today.
                 </h2>
                 <p className="mx-auto mt-4 max-w-md text-lg text-background/70">
