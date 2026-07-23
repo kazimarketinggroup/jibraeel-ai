@@ -63,7 +63,7 @@ const priorityMeta: Record<TaskPriority, { label: string; dot: string }> = {
 export default function TasksPage() {
   const { data: tasks, isLoading } = useTasks();
   const { data: team } = useTeam();
-  const { isAdmin, isEmployee, currentUser } = useRole();
+  const { isAdmin, isEmployee, currentUser, organization } = useRole();
 
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<TaskStatus | "all">("all");
@@ -104,7 +104,7 @@ export default function TasksPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Team Tasks | KMG"
+        title={organization?.name ? `Team Tasks | ${organization.name}` : "Team Tasks"}
         subtitle="Keep track of what's in motion, what's on deck, and what needs input — a living list that keeps the team aligned and moving."
         action={
           <Button onClick={openCreate}>
