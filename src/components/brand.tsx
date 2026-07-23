@@ -1,4 +1,6 @@
 import Link from "next/link";
+import Image from "next/image";
+import logoMark from "../../public/jibaraeel.ai.png";
 import { cn } from "@/lib/utils";
 
 /**
@@ -49,22 +51,26 @@ export function Wordmark({
   return (
     <Link
       href={href}
+      aria-label="Jibraeel.ai home"
       className={cn(
-        "group flex items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-xl",
+        "group inline-flex flex-col items-start gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-xl",
         className
       )}
     >
-      <Logo className="transition-transform duration-300 group-hover:scale-[1.05]" />
-      <span className="flex flex-col leading-none">
-        <span className="font-display text-[18px] font-semibold tracking-[-0.02em]">
-          Jibraeel<span className="text-brand">.ai</span>
+      {/* The real logo art — green leaf mark + wordmark. 531×120 native. */}
+      <Image
+        src={logoMark}
+        alt="Jibraeel.ai"
+        priority
+        // The art has dark-green text baked in; lift it a touch in dark mode
+        // so the wordmark stays legible on a dark surface.
+        className="h-7 w-auto transition-transform duration-300 group-hover:scale-[1.03] dark:brightness-150 dark:contrast-125"
+      />
+      {showParent && (
+        <span className="text-[10px] font-medium uppercase leading-none tracking-[0.14em] text-muted-foreground">
+          by Kazi Marketing Group
         </span>
-        {showParent && (
-          <span className="mt-1 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-            by Kazi Marketing Group
-          </span>
-        )}
-      </span>
+      )}
     </Link>
   );
 }

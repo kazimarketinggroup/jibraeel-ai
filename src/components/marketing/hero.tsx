@@ -30,7 +30,7 @@ export function Hero() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: EASE, delay: 0.05 }}
-            className="font-display text-balance text-5xl font-semibold tracking-[-0.03em] sm:text-6xl md:text-[76px] md:leading-[1.02]"
+            className="font-display text-balance text-[50px] font-normal leading-[1.08] tracking-[-0.02em]"
           >
             Introducing Jibraeel<span className="text-brand">.ai</span>.
             <br />
@@ -41,7 +41,7 @@ export function Hero() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: EASE, delay: 0.12 }}
-            className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground"
+            className="mx-auto mt-6 max-w-xl text-[18px] leading-relaxed text-muted-foreground"
           >
             Pipeline, invoicing, tasks, and your whole team in one calm workspace.
             Built by Kazi Marketing Group for teams that move fast.
