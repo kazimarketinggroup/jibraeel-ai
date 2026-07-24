@@ -6,7 +6,6 @@ import { KpiCard } from "@/components/shared/kpi-card";
 import { PipelineAreaChart } from "@/components/shared/animated-chart";
 import { DistributionBar } from "@/components/shared/distribution-bar";
 import { ActivityFeed } from "@/components/shared/activity-feed";
-import { UpcomingWidget } from "@/components/calendar/upcoming-widget";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -169,23 +168,19 @@ export default function DashboardPage() {
       </div>
       )}
 
-      {/* activity + upcoming */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Recent activity</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {activities && activities.length > 0 ? (
-              <ActivityFeed activities={activities} />
-            ) : (
-              <EmptyState icon={Layers} title="No activity yet" description="Actions across your workspace will show up here." />
-            )}
-          </CardContent>
-        </Card>
-
-        <UpcomingWidget />
-      </div>
+      {/* recent activity */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent activity</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {activities && activities.length > 0 ? (
+            <ActivityFeed activities={activities} />
+          ) : (
+            <EmptyState icon={Layers} title="No activity yet" description="Actions across your workspace will show up here." />
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

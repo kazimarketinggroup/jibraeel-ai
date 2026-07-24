@@ -1,6 +1,5 @@
 import {
   Bell,
-  CalendarDays,
   Building2,
   FileText,
   KanbanSquare,
@@ -34,7 +33,6 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/clients", label: "Clients", icon: Building2, roles: ["admin", "employee"] },
   { href: "/invoices", label: "Invoices", icon: FileText, roles: ["admin"] },
   { href: "/tasks", label: "Tasks", icon: ListChecks, roles: ["admin", "employee"], countKey: "tasks" },
-  { href: "/calendar", label: "Calendar", icon: CalendarDays, roles: ["admin", "employee"] },
   { href: "/projects", label: "Projects", icon: FolderKanban, roles: ["admin", "employee"] },
   { href: "/team", label: "Team", icon: Users, roles: ["admin", "employee"] },
 ];

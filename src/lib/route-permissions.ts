@@ -19,7 +19,6 @@ export const ROUTE_ACCESS: Record<string, AccessRole[]> = {
   // Everyone in a workspace
   "/dashboard": ["owner", "admin", "employee"],
   "/tasks": ["owner", "admin", "employee"],
-  "/calendar": ["owner", "admin", "employee"],
   "/projects": ["owner", "admin", "employee"],
   "/notifications": ["owner", "admin", "employee"],
   "/onboarding": ["owner", "admin", "employee"],
