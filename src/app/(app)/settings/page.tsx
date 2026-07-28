@@ -45,7 +45,11 @@ const TABS: { id: TabId; label: string; icon: typeof UserCircle; roles: Role[] }
   { id: "danger", label: "Danger Zone", icon: ShieldAlert, roles: ["admin"] },
 ];
 
-export default function SettingsPage({ initialTab }: { initialTab?: TabId } = {}) {
+export default function SettingsPage() {
+  return <SettingsView />;
+}
+
+export function SettingsView({ initialTab }: { initialTab?: TabId } = {}) {
   const router = useRouter();
   const { role, isAdmin, isOwner, currentUser } = useRole();
   const { profile, signOut } = useSession();

@@ -1,13 +1,289 @@
-import { MessagesSquare } from "lucide-react";
-import { ComingSoon } from "@/components/shared/coming-soon";
+"use client";
 
-export default function LiveChatPage() {
+import { useEffect, useRef, useState } from "react";
+import { MessagesSquare, Plus, Send, Users } from "lucide-react";
+import { toast } from "sonner";
+import { MemberAvatar } from "@/components/shared/avatar-stack";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { NewChatDialog } from "@/components/chat/new-chat-dialog";
+import {
+  useConversations,
+  useMessages,
+  useSendMessage,
+  useMarkRead,
+  useRealtimeMessages,
+  useRealtimeConversationList,
+  notifyRecipients,
+} from "@/hooks/use-chat";
+import { useTeam } from "@/hooks/use-team";
+import { useRole } from "@/hooks/use-role";
+import { memberById, memberName } from "@/lib/lookups";
+import { linkify } from "@/lib/linkify";
+import type { Conversation } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+export default function ChatPage() {
+  const { currentUser } = useRole();
+  useTeam(); // primes member name/avatar lookups
+  const { data: conversations, isLoading } = useConversations();
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [newChatOpen, setNewChatOpen] = useState(false);
+
+  useRealtimeConversationList();
+
+  const active = conversations?.find((c) => c.id === activeId) ?? null;
+
+  // Pick the first conversation once, on load.
+  useEffect(() => {
+    if (!activeId && conversations && conversations.length > 0) {
+      setActiveId(conversations[0].id);
+    }
+  }, [conversations, activeId]);
+
   return (
-    <ComingSoon
-      title="Live Chat"
-      subtitle="Chat with the Jibraeel.ai team in real time."
-      icon={MessagesSquare}
-      note="Live chat is coming soon. Reach us by email in the meantime."
-    />
+    <div className="flex h-[calc(100vh-8rem)] flex-col">
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <h1 className="font-display text-2xl font-semibold tracking-tight">Chat</h1>
+          <p className="text-sm text-muted-foreground">Message your team in real time.</p>
+        </div>
+        <Button onClick={() => setNewChatOpen(true)}>
+          <Plus className="h-4 w-4" /> New chat
+        </Button>
+      </div>
+
+      <div className="flex min-h-0 flex-1 overflow-hidden rounded-2xl border bg-card">
+        {/* Conversation list */}
+        <div className="flex w-72 shrink-0 flex-col border-r">
+          <div className="border-b px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Conversations
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            {isLoading ? (
+              <div className="space-y-2 p-3">
+                {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-14" />)}
+              </div>
+            ) : !conversations || conversations.length === 0 ? (
+              <div className="p-6 text-center text-sm text-muted-foreground">
+                No conversations yet. Start one with “New chat”.
+              </div>
+            ) : (
+              conversations.map((c) => (
+                <ConversationRow
+                  key={c.id}
+                  conversation={c}
+                  meId={currentUser.id}
+                  active={c.id === activeId}
+                  onClick={() => setActiveId(c.id)}
+                />
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Thread */}
+        {active ? (
+          <Thread key={active.id} conversation={active} meId={currentUser.id} />
+        ) : (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground">
+            <MessagesSquare className="h-10 w-10" />
+            <p className="text-sm">Select a conversation, or start a new one.</p>
+          </div>
+        )}
+      </div>
+
+      <NewChatDialog open={newChatOpen} onOpenChange={setNewChatOpen} onOpened={setActiveId} />
+    </div>
+  );
+}
+
+// ---- conversation display helpers -----------------------------------------
+
+function conversationTitle(c: Conversation, meId: string): string {
+  if (c.type === "group") return c.name ?? "Group";
+  const other = c.members.find((m) => m.profileId !== meId);
+  return other ? memberName(other.profileId) : "Direct message";
+}
+
+function ConversationRow({
+  conversation: c,
+  meId,
+  active,
+  onClick,
+}: {
+  conversation: Conversation;
+  meId: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  const title = conversationTitle(c, meId);
+  const preview =
+    c.lastMessage?.content ?? (c.lastMessage?.attachmentUrl ? "Attachment" : "No messages yet");
+  return (
+    <button
+      onClick={onClick}
+      className={cn(
+        "flex w-full items-center gap-3 border-b px-4 py-3 text-left transition-colors",
+        active ? "bg-accent" : "hover:bg-accent/40"
+      )}
+    >
+      {c.type === "group" ? (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary">
+          <Users className="h-4 w-4 text-muted-foreground" />
+        </span>
+      ) : (
+        <MemberAvatar member={{ name: title }} size="sm" />
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium">{title}</p>
+        <p className="truncate text-xs text-muted-foreground">{preview}</p>
+      </div>
+      {c.unread > 0 && (
+        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-semibold text-brand-foreground">
+          {c.unread}
+        </span>
+      )}
+    </button>
+  );
+}
+
+// ---- thread ---------------------------------------------------------------
+
+function Thread({ conversation: c, meId }: { conversation: Conversation; meId: string }) {
+  const { data: messages, isLoading } = useMessages(c.id);
+  const send = useSendMessage();
+  const markRead = useMarkRead();
+  useRealtimeMessages(c.id);
+
+  const [text, setText] = useState("");
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const isGroup = c.type === "group";
+  const title = conversationTitle(c, meId);
+
+  // Mark read on open and whenever new messages arrive.
+  useEffect(() => {
+    markRead.mutate(c.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c.id, messages?.length]);
+
+  // Auto-scroll to the newest message.
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages?.length]);
+
+  function submit() {
+    const content = text.trim();
+    if (!content) return;
+    setText("");
+    send.mutate(
+      { conversationId: c.id, content },
+      {
+        onSuccess: () => {
+          const recipients = c.members
+            .filter((m) => m.profileId !== meId)
+            .map((m) => m.profileId);
+          void notifyRecipients({
+            conversationId: c.id,
+            recipientIds: recipients,
+            senderName: memberName(meId),
+            preview: content,
+          });
+        },
+        onError: (e) => toast.error(e instanceof Error ? e.message : "Message failed"),
+      }
+    );
+  }
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-col">
+      {/* header */}
+      <div className="flex items-center gap-3 border-b px-5 py-3">
+        {isGroup ? (
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary">
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </span>
+        ) : (
+          <MemberAvatar member={{ name: title }} size="sm" />
+        )}
+        <div>
+          <p className="font-medium">{title}</p>
+          {isGroup && <p className="text-xs text-muted-foreground">{c.members.length} members</p>}
+        </div>
+      </div>
+
+      {/* messages */}
+      <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+        {isLoading ? (
+          <div className="space-y-3">
+            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-10 w-2/3" />)}
+          </div>
+        ) : messages && messages.length > 0 ? (
+          messages.map((m) => {
+            const mine = m.senderId === meId;
+            const sender = m.senderId ? memberById(m.senderId) : undefined;
+            return (
+              <div key={m.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
+                <div className={cn("flex max-w-[75%] gap-2", mine && "flex-row-reverse")}>
+                  {!mine && isGroup && <MemberAvatar member={{ name: sender?.name ?? "?" }} size="sm" />}
+                  <div>
+                    {!mine && isGroup && (
+                      <p className="mb-0.5 text-xs font-medium text-muted-foreground">
+                        {sender?.name ?? "Unknown"}
+                      </p>
+                    )}
+                    <div
+                      className={cn(
+                        "rounded-2xl px-3.5 py-2 text-sm",
+                        mine
+                          ? "rounded-br-sm bg-foreground text-background"
+                          : "rounded-bl-sm bg-secondary text-foreground"
+                      )}
+                    >
+                      <p className="whitespace-pre-wrap break-words">
+                        {m.content ? linkify(m.content) : null}
+                      </p>
+                    </div>
+                    <p className={cn("mt-1 text-[10px] text-muted-foreground", mine && "text-right")}>
+                      {new Date(m.createdAt).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        ) : (
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            No messages yet. Say hello 👋
+          </p>
+        )}
+        <div ref={bottomRef} />
+      </div>
+
+      {/* input */}
+      <div className="border-t p-3">
+        <div className="flex items-end gap-2">
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                submit();
+              }
+            }}
+            placeholder="Type a message…"
+            rows={1}
+            className="max-h-32 min-h-10 flex-1 resize-none rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+          <Button size="icon" disabled={!text.trim() || send.isPending} onClick={submit} aria-label="Send">
+            <Send className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }

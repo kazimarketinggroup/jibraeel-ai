@@ -40,8 +40,8 @@ export interface NavItem {
    * this stays only so existing callers keep type-checking.
    */
   roles: Role[];
-  /** key into pipeline stage counts, if this item shows a count badge */
-  countKey?: "deals" | "tasks";
+  /** key into the sidebar count map, if this item shows a count badge */
+  countKey?: "deals" | "tasks" | "chat";
 }
 
 /** A titled group of nav items. A null title renders the items with no header. */
@@ -109,7 +109,7 @@ export const NAV_SECTIONS: NavSection[] = [
     title: "Support",
     icon: Headset,
     items: [
-      { href: "/support/chat", label: "Live Chat", icon: MessagesSquare, roles: all },
+      { href: "/support/chat", label: "Live Chat", icon: MessagesSquare, roles: all, countKey: "chat" },
       { href: "/support/tickets", label: "Tickets", icon: Ticket, roles: all },
     ],
   },

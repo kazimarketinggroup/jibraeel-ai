@@ -5,8 +5,11 @@ import type {
   Activity,
   AppNotification,
   CalendarEvent,
+  ChatMessage,
   Client,
   Comment,
+  Conversation,
+  ConversationMember,
   Deal,
   IntegrationConnection,
   Invoice,
@@ -18,6 +21,45 @@ import type {
   Ticket,
 } from "@/lib/types";
 
+
+export function toChatMessage(r: any): ChatMessage {
+  return {
+    id: r.id,
+    conversationId: r.conversation_id,
+    senderId: r.sender_id ?? undefined,
+    content: r.content ?? undefined,
+    attachmentUrl: r.attachment_url ?? undefined,
+    attachmentType: r.attachment_type ?? undefined,
+    attachmentName: r.attachment_name ?? undefined,
+    attachmentSize: r.attachment_size ?? undefined,
+    createdAt: r.created_at,
+    editedAt: r.edited_at ?? undefined,
+  };
+}
+
+export function toConversationMember(r: any): ConversationMember {
+  return {
+    id: r.id,
+    conversationId: r.conversation_id,
+    profileId: r.profile_id,
+    joinedAt: r.joined_at,
+    lastReadAt: r.last_read_at,
+  };
+}
+
+export function toConversation(r: any): Conversation {
+  const members = (r.conversation_members ?? []).map(toConversationMember);
+  return {
+    id: r.id,
+    type: r.type,
+    name: r.name ?? undefined,
+    createdBy: r.created_by ?? undefined,
+    createdAt: r.created_at,
+    members,
+    lastMessage: undefined,
+    unread: 0,
+  };
+}
 
 export function toIntegration(r: any): IntegrationConnection {
   return {

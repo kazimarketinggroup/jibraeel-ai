@@ -11,6 +11,7 @@ import { useRole } from "@/hooks/use-role";
 import { useUIStore } from "@/store/ui-store";
 import { useDeals } from "@/hooks/use-deals";
 import { useTasks } from "@/hooks/use-tasks";
+import { useTotalUnread, useRealtimeConversationList } from "@/hooks/use-chat";
 import { useSession } from "@/components/auth/session-provider";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { cn } from "@/lib/utils";
@@ -25,10 +26,14 @@ export function Sidebar() {
 
   const { data: deals } = useDeals();
   const { data: tasks } = useTasks();
+  // Keep the chat badge live even when the user is elsewhere in the app.
+  useRealtimeConversationList();
+  const chatUnread = useTotalUnread();
 
   const counts = {
     deals: deals?.filter((d) => d.stage !== "won" && d.stage !== "lost").length,
     tasks: tasks?.filter((t) => t.status !== "done").length,
+    chat: chatUnread,
   };
 
   const sections = visibleNavSections(NAV_SECTIONS, orgRole);
@@ -143,7 +148,7 @@ function NavGroup({
   first: boolean;
   collapsed: boolean;
   activeHref?: string;
-  counts: { deals?: number; tasks?: number };
+  counts: { deals?: number; tasks?: number; chat?: number };
 }) {
   const holdsActive = section.items.some((it) => it.href === activeHref);
   const [open, setOpen] = useState(true);

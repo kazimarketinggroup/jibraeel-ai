@@ -84,6 +84,43 @@ export interface Ticket {
   updatedAt: string;
 }
 
+// ---- Chat -----------------------------------------------------------------
+export type ConversationType = "direct" | "group";
+export type AttachmentType = "image" | "video" | "pdf" | "file";
+
+export interface ChatMessage {
+  id: string;
+  conversationId: string;
+  senderId?: string;
+  content?: string;
+  attachmentUrl?: string;
+  attachmentType?: AttachmentType;
+  attachmentName?: string;
+  attachmentSize?: number;
+  createdAt: string;
+  editedAt?: string;
+}
+
+export interface ConversationMember {
+  id: string;
+  conversationId: string;
+  profileId: string;
+  joinedAt: string;
+  lastReadAt: string;
+}
+
+export interface Conversation {
+  id: string;
+  type: ConversationType;
+  name?: string;
+  createdBy?: string;
+  createdAt: string;
+  members: ConversationMember[];
+  lastMessage?: ChatMessage;
+  /** Unread count for the current viewer, derived client-side. */
+  unread: number;
+}
+
 // ---- Integrations ---------------------------------------------------------
 export interface IntegrationConnection {
   id: string;
