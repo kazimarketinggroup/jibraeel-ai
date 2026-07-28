@@ -42,6 +42,48 @@ export interface Client {
   createdAt: string;
 }
 
+// ---- Notes ----------------------------------------------------------------
+export interface Note {
+  id: string;
+  title: string;
+  body?: string;
+  authorId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ---- Proposals ------------------------------------------------------------
+export type ProposalStatus = "draft" | "sent" | "accepted" | "declined";
+
+export interface Proposal {
+  id: string;
+  title: string;
+  clientId?: string;
+  clientName?: string;
+  amount: number;
+  status: ProposalStatus;
+  notes?: string;
+  authorId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ---- Support tickets ------------------------------------------------------
+export type TicketStatus = "open" | "pending" | "resolved" | "closed";
+export type TicketPriority = "low" | "medium" | "high" | "urgent";
+
+export interface Ticket {
+  id: string;
+  subject: string;
+  body?: string;
+  status: TicketStatus;
+  priority: TicketPriority;
+  openedBy?: string;
+  assigneeId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type DealStage =
   | "lead"
   | "qualified"

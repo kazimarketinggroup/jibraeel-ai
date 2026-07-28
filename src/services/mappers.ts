@@ -9,11 +9,54 @@ import type {
   Comment,
   Deal,
   Invoice,
+  Note,
   Project,
+  Proposal,
   Task,
   TeamMember,
+  Ticket,
 } from "@/lib/types";
 
+
+export function toNote(r: any): Note {
+  return {
+    id: r.id,
+    title: r.title,
+    body: r.body ?? undefined,
+    authorId: r.author_id ?? undefined,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+export function toProposal(r: any): Proposal {
+  return {
+    id: r.id,
+    title: r.title,
+    clientId: r.client_id ?? undefined,
+    clientName: r.client_name ?? undefined,
+    amount: Number(r.amount ?? 0),
+    status: r.status,
+    notes: r.notes ?? undefined,
+    authorId: r.author_id ?? undefined,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+export function toTicket(r: any): Ticket {
+  return {
+    id: r.id,
+    subject: r.subject,
+    body: r.body ?? undefined,
+    status: r.status,
+    priority: r.priority,
+    openedBy: r.opened_by ?? undefined,
+    assigneeId: r.assignee_id ?? undefined,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
 
 export function toClient(r: any): Client {
   return {
