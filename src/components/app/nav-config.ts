@@ -1,13 +1,29 @@
 import {
+  Activity,
+  BarChart3,
   Bell,
   Building2,
+  CreditCard,
+  FileSignature,
   FileText,
+  FolderKanban,
+  Headset,
   KanbanSquare,
   LayoutDashboard,
+  LayoutGrid,
   ListChecks,
-  FolderKanban,
+  MessagesSquare,
+  Notebook,
+  Plug,
   Settings,
+  ShieldCheck,
+  SlidersHorizontal,
+  Ticket,
+  UserCircle,
+  UserPlus,
   Users,
+  Wallet,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/lib/types";
@@ -27,19 +43,91 @@ export interface NavItem {
   countKey?: "deals" | "tasks";
 }
 
-export const NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["admin", "employee"] },
-  { href: "/deals", label: "Deals", icon: KanbanSquare, roles: ["admin", "employee"], countKey: "deals" },
-  { href: "/clients", label: "Clients", icon: Building2, roles: ["admin", "employee"] },
-  { href: "/invoices", label: "Invoices", icon: FileText, roles: ["admin"] },
-  { href: "/tasks", label: "Tasks", icon: ListChecks, roles: ["admin", "employee"], countKey: "tasks" },
-  { href: "/projects", label: "Projects", icon: FolderKanban, roles: ["admin", "employee"] },
-  { href: "/team", label: "Team", icon: Users, roles: ["admin", "employee"] },
-];
+/** A titled group of nav items. A null title renders the items with no header. */
+export interface NavSection {
+  title: string | null;
+  icon?: LucideIcon;
+  items: NavItem[];
+}
 
-export const SECONDARY_NAV: NavItem[] = [
-  { href: "/notifications", label: "Notifications", icon: Bell, roles: ["admin", "employee"] },
-  { href: "/settings", label: "Settings", icon: Settings, roles: ["admin", "employee"] },
+const all: Role[] = ["admin", "employee"];
+
+/**
+ * The sidebar, grouped into sections. Visibility per role is still decided by
+ * ROUTE_ACCESS through `visibleNavItems()`; a section with no visible items
+ * hides itself.
+ */
+export const NAV_SECTIONS: NavSection[] = [
+  {
+    title: "Dashboard",
+    icon: LayoutDashboard,
+    items: [
+      { href: "/dashboard", label: "Overview", icon: LayoutGrid, roles: all },
+      { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3, roles: all },
+      { href: "/dashboard/activity", label: "Recent Activity", icon: Activity, roles: all },
+      { href: "/dashboard/quick-actions", label: "Quick Actions", icon: Zap, roles: all },
+    ],
+  },
+  {
+    title: "CRM",
+    icon: Building2,
+    items: [
+      { href: "/clients", label: "Clients", icon: Building2, roles: all },
+      { href: "/deals", label: "Deals", icon: KanbanSquare, roles: ["admin"], countKey: "deals" },
+      { href: "/proposals", label: "Proposals", icon: FileSignature, roles: ["admin"] },
+    ],
+  },
+  {
+    title: "Workspace",
+    icon: FolderKanban,
+    items: [
+      { href: "/projects", label: "Projects", icon: FolderKanban, roles: all },
+      { href: "/tasks", label: "Tasks", icon: ListChecks, roles: all, countKey: "tasks" },
+      { href: "/notes", label: "Notes", icon: Notebook, roles: all },
+    ],
+  },
+  {
+    title: "Team",
+    icon: Users,
+    items: [
+      { href: "/team", label: "Members", icon: Users, roles: all },
+      { href: "/team/roles", label: "Roles", icon: ShieldCheck, roles: all },
+      { href: "/team/invitations", label: "Invitations", icon: UserPlus, roles: all },
+    ],
+  },
+  {
+    title: "Finance",
+    icon: Wallet,
+    items: [
+      { href: "/invoices", label: "Invoices", icon: FileText, roles: ["admin"] },
+      { href: "/payments", label: "Payments", icon: CreditCard, roles: ["admin"] },
+    ],
+  },
+  {
+    title: "Support",
+    icon: Headset,
+    items: [
+      { href: "/support/chat", label: "Live Chat", icon: MessagesSquare, roles: all },
+      { href: "/support/tickets", label: "Tickets", icon: Ticket, roles: all },
+    ],
+  },
+  {
+    title: null,
+    items: [
+      { href: "/notifications", label: "Notifications", icon: Bell, roles: all },
+    ],
+  },
+  {
+    title: "Settings",
+    icon: Settings,
+    items: [
+      { href: "/settings", label: "Company", icon: Building2, roles: ["admin"] },
+      { href: "/settings/profile", label: "Profile", icon: UserCircle, roles: all },
+      { href: "/settings/billing", label: "Billing", icon: CreditCard, roles: ["admin"] },
+      { href: "/settings/integrations", label: "Integrations", icon: Plug, roles: ["admin"] },
+      { href: "/settings/preferences", label: "Preferences", icon: SlidersHorizontal, roles: all },
+    ],
+  },
 ];
 
 /**
@@ -49,4 +137,14 @@ export const SECONDARY_NAV: NavItem[] = [
  */
 export function visibleNavItems(items: NavItem[], role: AccessRole): NavItem[] {
   return items.filter((item) => canAccess(role, item.href));
+}
+
+/** Sections with their items filtered by role; empty sections are dropped. */
+export function visibleNavSections(
+  sections: NavSection[],
+  role: AccessRole
+): NavSection[] {
+  return sections
+    .map((s) => ({ ...s, items: visibleNavItems(s.items, role) }))
+    .filter((s) => s.items.length > 0);
 }

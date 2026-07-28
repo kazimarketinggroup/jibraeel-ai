@@ -15,32 +15,50 @@ export type AccessRole = OrgRole | "super_admin";
  * Matching is longest-prefix, so `/invoices/new` inherits `/invoices` unless
  * it's listed explicitly.
  */
+const ALL: AccessRole[] = ["owner", "admin", "employee"];
+const STAFF: AccessRole[] = ["owner", "admin"];
+
 export const ROUTE_ACCESS: Record<string, AccessRole[]> = {
-  // Everyone in a workspace
-  "/dashboard": ["owner", "admin", "employee"],
-  "/tasks": ["owner", "admin", "employee"],
-  "/projects": ["owner", "admin", "employee"],
-  "/notifications": ["owner", "admin", "employee"],
-  "/onboarding": ["owner", "admin", "employee"],
+  // Dashboard — everyone in a workspace.
+  "/dashboard": ALL,
+  "/dashboard/analytics": ALL,
+  "/dashboard/activity": ALL,
+  "/dashboard/quick-actions": ALL,
 
-  // Sales lives with owners and admins. Employees take no part in deals, so
-  // they don't reach the pipeline or the client list that hangs off it.
-  "/deals": ["owner", "admin"],
-  "/clients": ["owner", "admin"],
+  // Workspace — everyone.
+  "/tasks": ALL,
+  "/projects": ALL,
+  "/notes": ALL,
+  "/notifications": ALL,
+  "/onboarding": ALL,
 
-  // Team stays open to everyone: it isn't a read-only page for its own sake,
-  // it's how people find colleagues to assign tasks to, add to projects and
-  // mention in comments. Managing members is still admin-only, inside.
-  "/team": ["owner", "admin", "employee"],
+  // CRM / sales — owners and admins only. Employees take no part in deals,
+  // so they don't reach the pipeline, the client list, or proposals.
+  "/clients": STAFF,
+  "/deals": STAFF,
+  "/proposals": STAFF,
 
-  // Billing and money: admins and owners only. RLS on `invoices` already
-  // returns nothing to an employee; this stops them landing on the page.
-  "/invoices": ["owner", "admin"],
+  // Team — open to everyone: it's how people find colleagues to assign work
+  // to and mention. Managing members/roles/invites is still admin-only inside.
+  "/team": ALL,
+  "/team/roles": ALL,
+  "/team/invitations": ALL,
 
-  // Settings holds company, billing and danger-zone controls. Employees get
-  // their own profile page instead.
-  "/settings": ["owner", "admin"],
-  "/settings/profile": ["owner", "admin", "employee"],
+  // Finance — money is admins and owners only.
+  "/invoices": STAFF,
+  "/payments": STAFF,
+
+  // Support — everyone can reach help.
+  "/support/chat": ALL,
+  "/support/tickets": ALL,
+
+  // Settings — company/billing/integrations are staff; profile and
+  // preferences are personal, so everyone gets those.
+  "/settings": STAFF,
+  "/settings/profile": ALL,
+  "/settings/preferences": ALL,
+  "/settings/billing": STAFF,
+  "/settings/integrations": STAFF,
 
   // Platform console — nothing to do with workspace roles.
   "/admin": ["super_admin"],

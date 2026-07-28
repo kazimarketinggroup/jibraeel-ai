@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { PanelLeftClose, PanelLeft, LogOut } from "lucide-react";
 import { Wordmark, Logo } from "@/components/brand";
-import { NAV_ITEMS, SECONDARY_NAV, visibleNavItems, type NavItem } from "./nav-config";
+import { NAV_SECTIONS, visibleNavSections, type NavItem } from "./nav-config";
 import { useRole } from "@/hooks/use-role";
 import { useUIStore } from "@/store/ui-store";
 import { useDeals } from "@/hooks/use-deals";
@@ -30,6 +30,15 @@ export function Sidebar() {
     deals: deals?.filter((d) => d.stage !== "won" && d.stage !== "lost").length,
     tasks: tasks?.filter((t) => t.status !== "done").length,
   };
+
+  const sections = visibleNavSections(NAV_SECTIONS, orgRole);
+
+  // The active item is the one whose href is the LONGEST prefix of the current
+  // path — so /dashboard/analytics lights Analytics, not Overview.
+  const activeHref = sections
+    .flatMap((s) => s.items.map((i) => i.href))
+    .filter((href) => pathname === href || pathname.startsWith(href + "/"))
+    .sort((a, b) => b.length - a.length)[0];
 
   return (
     <aside
@@ -66,26 +75,31 @@ export function Sidebar() {
         </div>
       )}
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2 no-scrollbar">
-        {visibleNavItems(NAV_ITEMS, orgRole).map((item) => (
-          <NavLink
-            key={item.href}
-            item={item}
-            active={pathname === item.href || pathname.startsWith(item.href + "/")}
-            collapsed={collapsed}
-            count={item.countKey ? counts[item.countKey] : undefined}
-          />
-        ))}
-
-        <div className="my-3 h-px bg-border" />
-
-        {visibleNavItems(SECONDARY_NAV, orgRole).map((item) => (
-          <NavLink
-            key={item.href}
-            item={item}
-            active={pathname === item.href || pathname.startsWith(item.href + "/")}
-            collapsed={collapsed}
-          />
+      <nav className="flex-1 overflow-y-auto px-3 py-2 no-scrollbar">
+        {sections.map((section, i) => (
+          <div key={section.title ?? `group-${i}`} className={cn(i > 0 && "mt-4")}>
+            {/* Section header — a small uppercase label when expanded, a thin
+                divider when collapsed so the grouping still reads. */}
+            {section.title &&
+              (collapsed ? (
+                <div className="mx-auto my-2 h-px w-6 bg-border" />
+              ) : (
+                <p className="px-3 pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
+                  {section.title}
+                </p>
+              ))}
+            <div className="space-y-0.5">
+              {section.items.map((item) => (
+                <NavLink
+                  key={item.href}
+                  item={item}
+                  active={item.href === activeHref}
+                  collapsed={collapsed}
+                  count={item.countKey ? counts[item.countKey] : undefined}
+                />
+              ))}
+            </div>
+          </div>
         ))}
       </nav>
 
