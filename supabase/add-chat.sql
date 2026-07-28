@@ -176,7 +176,7 @@ create policy "write link previews"
 
 -- ================================================= SELF-VERIFICATION =========
 do $$
-declare v_ok boolean := true; t text;
+declare v_ok boolean := true; t text; pol record;
 begin
   raise notice '';
   raise notice '=====================================================';
@@ -195,6 +195,17 @@ begin
   else
     raise notice 'PASS  is_conversation_member() present';
   end if;
+  raise notice '-----------------------------------------------------';
+  raise notice 'Policies by table (cmd):';
+  for pol in
+    select tablename, policyname, cmd
+    from pg_policies
+    where schemaname='public'
+      and tablename in ('conversations','conversation_members','messages','link_previews')
+    order by tablename, cmd, policyname
+  loop
+    raise notice '  %  %  (%)', rpad(pol.tablename,22), rpad(pol.policyname,34), pol.cmd;
+  end loop;
   raise notice '-----------------------------------------------------';
   raise notice '%', case when v_ok then 'Chat is ready. Realtime enabled on messages.'
                          else 'Something did not apply — re-run the file.' end;
