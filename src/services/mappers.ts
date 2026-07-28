@@ -8,6 +8,7 @@ import type {
   Client,
   Comment,
   Deal,
+  IntegrationConnection,
   Invoice,
   Note,
   Project,
@@ -16,6 +17,19 @@ import type {
   TeamMember,
   Ticket,
 } from "@/lib/types";
+
+
+export function toIntegration(r: any): IntegrationConnection {
+  return {
+    id: r.id,
+    provider: r.provider,
+    connected: r.connected,
+    metadata: r.metadata ?? undefined,
+    connectedBy: r.connected_by ?? undefined,
+    connectedAt: r.connected_at,
+    updatedAt: r.updated_at,
+  };
+}
 
 
 export function toNote(r: any): Note {

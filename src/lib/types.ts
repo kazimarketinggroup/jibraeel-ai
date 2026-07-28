@@ -84,6 +84,17 @@ export interface Ticket {
   updatedAt: string;
 }
 
+// ---- Integrations ---------------------------------------------------------
+export interface IntegrationConnection {
+  id: string;
+  provider: string; // catalogue key, e.g. 'slack'
+  connected: boolean;
+  metadata?: Record<string, unknown>;
+  connectedBy?: string;
+  connectedAt: string;
+  updatedAt: string;
+}
+
 export type DealStage =
   | "lead"
   | "qualified"
