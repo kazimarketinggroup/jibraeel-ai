@@ -84,8 +84,10 @@ export function useRealtimeMessages(conversationId: string | null) {
 
   useEffect(() => {
     if (!conversationId) return;
+    // Unique per mount so a StrictMode double-invoke (or re-open of the same
+    // thread) never re-attaches listeners to an already-subscribed channel.
     const channel = supabase
-      .channel(`conversation:${conversationId}`)
+      .channel(`conversation:${conversationId}:${Math.random().toString(36).slice(2)}`)
       .on(
         "postgres_changes",
         {
@@ -119,8 +121,12 @@ export function useRealtimeConversationList() {
   const qc = useQueryClient();
 
   useEffect(() => {
+    // A unique channel name per hook instance. Several components use this hook
+    // (the sidebar badge and the chat page), and Supabase keys channels by
+    // name — a shared name would hand back an already-subscribed channel and
+    // throw when the second instance tries to attach its listeners.
     const channel = supabase
-      .channel("chat:list")
+      .channel(`chat:list:${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, () => {
         qc.invalidateQueries({ queryKey: CONVOS });
       })
