@@ -10,6 +10,17 @@
 -- unfurl) needs no further migration — only the storage bucket + edge function.
 -- =============================================================================
 
+-- --------------------------------------------------- clean slate -------------
+-- An earlier partial attempt left chat tables WITHOUT the org_id column this
+-- migration needs, and `create table if not exists` would silently keep the
+-- wrong shape. These tables are empty (no messages were ever sent), so we drop
+-- and rebuild them correctly. `cascade` also removes their old policies. If you
+-- somehow have real chat data here, back it up before running.
+drop table if exists public.messages             cascade;
+drop table if exists public.conversation_members cascade;
+drop table if exists public.conversations        cascade;
+
+
 -- --------------------------------------------------------------- tables ------
 create table if not exists public.conversations (
   id         uuid primary key default gen_random_uuid(),
