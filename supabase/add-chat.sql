@@ -100,18 +100,6 @@ create trigger stamp_org before insert on public.conversation_members
 create trigger stamp_org before insert on public.messages
   for each row execute function public.stamp_org_id();
 
--- Realtime: emit postgres_changes for messages (and conversations, so the list
--- updates when a new chat appears).
-do $$ begin
-  alter publication supabase_realtime add table public.messages;
-exception when duplicate_object then null; end $$;
-do $$ begin
-  alter publication supabase_realtime add table public.conversations;
-exception when duplicate_object then null; end $$;
-do $$ begin
-  alter publication supabase_realtime add table public.conversation_members;
-exception when duplicate_object then null; end $$;
-
 
 -- ------------------------------------------------------------------ RLS ------
 alter table public.conversations        enable row level security;
@@ -172,6 +160,21 @@ create policy "read link previews"
   on public.link_previews for select to authenticated using (true);
 create policy "write link previews"
   on public.link_previews for insert to authenticated with check (true);
+
+
+-- ------------------------------------------------- realtime ------------------
+-- Done LAST and fully guarded, so a publication quirk (e.g. it's declared FOR
+-- ALL TABLES, which makes ADD TABLE throw) can never abort the migration before
+-- the security policies above have applied.
+do $$ begin
+  alter publication supabase_realtime add table public.messages;
+exception when others then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.conversations;
+exception when others then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.conversation_members;
+exception when others then null; end $$;
 
 
 -- ================================================= SELF-VERIFICATION =========
