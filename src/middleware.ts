@@ -105,11 +105,14 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  // Reads the JWT from the cookie — no network round-trip.
+  // Authenticate the token against the Supabase auth server rather than
+  // trusting the cookie as-is. This costs a round-trip per request but means a
+  // forged or tampered cookie can't put a fake user.id in front of the
+  // super-admin gate below. RLS already re-verifies at the database, so this
+  // is defence-in-depth for the middleware layer specifically.
   const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  const user = session?.user ?? null;
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user) {
     if (isAppRoute || isAdminRoute) {
