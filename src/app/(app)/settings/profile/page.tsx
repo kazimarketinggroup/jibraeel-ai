@@ -1,13 +1,7 @@
-import { UserCircle } from "lucide-react";
-import { ComingSoon } from "@/components/shared/coming-soon";
+import SettingsPage from "../page";
 
+// Same settings screen, opened straight to the Profile tab. Reuses the
+// working profile form rather than duplicating it.
 export default function ProfileSettingsPage() {
-  return (
-    <ComingSoon
-      title="Profile"
-      subtitle="Your name, avatar and personal details."
-      icon={UserCircle}
-      note="A standalone profile page is coming. You can edit your profile now under the Profile tab in Company settings."
-    />
-  );
+  return <SettingsPage initialTab="profile" />;
 }

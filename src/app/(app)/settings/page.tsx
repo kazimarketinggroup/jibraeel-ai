@@ -45,7 +45,7 @@ const TABS: { id: TabId; label: string; icon: typeof UserCircle; roles: Role[] }
   { id: "danger", label: "Danger Zone", icon: ShieldAlert, roles: ["admin"] },
 ];
 
-export default function SettingsPage() {
+export default function SettingsPage({ initialTab }: { initialTab?: TabId } = {}) {
   const router = useRouter();
   const { role, isAdmin, isOwner, currentUser } = useRole();
   const { profile, signOut } = useSession();
@@ -77,7 +77,7 @@ export default function SettingsPage() {
     setProfileTitle(profile?.title ?? "");
   }, [profile?.name, profile?.title]);
   const visibleTabs = TABS.filter((t) => t.roles.includes(role));
-  const [tab, setTab] = useState<TabId>("profile");
+  const [tab, setTab] = useState<TabId>(initialTab ?? "profile");
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const active = visibleTabs.some((t) => t.id === tab) ? tab : "profile";
