@@ -15,6 +15,7 @@ import {
   MessagesSquare,
   Notebook,
   Plug,
+  RefreshCw,
   Settings,
   ShieldCheck,
   SlidersHorizontal,
@@ -101,6 +102,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: "/invoices", label: "Invoices", icon: FileText, roles: ["admin"] },
       { href: "/payments", label: "Payments", icon: CreditCard, roles: ["admin"] },
+      { href: "/subscriptions", label: "Subscriptions", icon: RefreshCw, roles: ["admin"] },
     ],
   },
   {

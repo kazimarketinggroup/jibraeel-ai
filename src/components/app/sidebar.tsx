@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
-import { PanelLeftClose, PanelLeft, LogOut } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { PanelLeftClose, PanelLeft, LogOut, ChevronDown } from "lucide-react";
 import { Wordmark, Logo } from "@/components/brand";
-import { NAV_SECTIONS, visibleNavSections, type NavItem } from "./nav-config";
+import { NAV_SECTIONS, visibleNavSections, type NavItem, type NavSection } from "./nav-config";
 import { useRole } from "@/hooks/use-role";
 import { useUIStore } from "@/store/ui-store";
 import { useDeals } from "@/hooks/use-deals";
@@ -77,29 +77,14 @@ export function Sidebar() {
 
       <nav className="flex-1 overflow-y-auto px-3 py-2 no-scrollbar">
         {sections.map((section, i) => (
-          <div key={section.title ?? `group-${i}`} className={cn(i > 0 && "mt-4")}>
-            {/* Section header — a small uppercase label when expanded, a thin
-                divider when collapsed so the grouping still reads. */}
-            {section.title &&
-              (collapsed ? (
-                <div className="mx-auto my-2 h-px w-6 bg-border" />
-              ) : (
-                <p className="px-3 pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
-                  {section.title}
-                </p>
-              ))}
-            <div className="space-y-0.5">
-              {section.items.map((item) => (
-                <NavLink
-                  key={item.href}
-                  item={item}
-                  active={item.href === activeHref}
-                  collapsed={collapsed}
-                  count={item.countKey ? counts[item.countKey] : undefined}
-                />
-              ))}
-            </div>
-          </div>
+          <NavGroup
+            key={section.title ?? `group-${i}`}
+            section={section}
+            first={i === 0}
+            collapsed={collapsed}
+            activeHref={activeHref}
+            counts={counts}
+          />
         ))}
       </nav>
 
@@ -141,6 +126,91 @@ export function Sidebar() {
   );
 }
 
+/**
+ * One nav section. When the sidebar is expanded, the section title is a button
+ * that collapses/expands its items; a group opens by default if it holds the
+ * active route. When the whole rail is collapsed to icons, the group just
+ * renders its items under a thin divider — no header, nothing to toggle.
+ */
+function NavGroup({
+  section,
+  first,
+  collapsed,
+  activeHref,
+  counts,
+}: {
+  section: NavSection;
+  first: boolean;
+  collapsed: boolean;
+  activeHref?: string;
+  counts: { deals?: number; tasks?: number };
+}) {
+  const holdsActive = section.items.some((it) => it.href === activeHref);
+  const [open, setOpen] = useState(true);
+
+  const items = (
+    <div className="space-y-0.5">
+      {section.items.map((item) => (
+        <NavLink
+          key={item.href}
+          item={item}
+          active={item.href === activeHref}
+          collapsed={collapsed}
+          count={item.countKey ? counts[item.countKey] : undefined}
+        />
+      ))}
+    </div>
+  );
+
+  // Collapsed rail: divider + always-visible icons.
+  if (collapsed) {
+    return (
+      <div className={cn(!first && "mt-3")}>
+        {section.title && <div className="mx-auto mb-2 h-px w-6 bg-border" />}
+        {items}
+      </div>
+    );
+  }
+
+  // Untitled group (e.g. Notifications): no header, always shown.
+  if (!section.title) {
+    return <div className={cn(!first && "mt-3")}>{items}</div>;
+  }
+
+  const expanded = open || holdsActive;
+
+  return (
+    <div className={cn(!first && "mt-2")}>
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70 transition-colors hover:text-foreground"
+      >
+        {section.icon && <section.icon className="h-3.5 w-3.5" />}
+        <span className="flex-1 text-left">{section.title}</span>
+        <ChevronDown
+          className={cn(
+            "h-3.5 w-3.5 transition-transform duration-200",
+            expanded ? "rotate-0" : "-rotate-90"
+          )}
+        />
+      </button>
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="pt-0.5">{items}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 function NavLink({
   item,
   active,
@@ -158,23 +228,23 @@ function NavLink({
       href={item.href}
       prefetch
       className={cn(
-        "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
-        active ? "text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-accent/50",
-        collapsed && "justify-center"
+        "group relative flex items-center gap-2.5 rounded-lg py-2 text-sm font-medium transition-colors",
+        collapsed ? "justify-center px-2" : "pl-8 pr-3",
+        active
+          ? "bg-brand/10 text-brand"
+          : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
       )}
       title={collapsed ? item.label : undefined}
     >
-      {active && (
-        <motion.span
-          layoutId="sidebar-active"
-          className="absolute inset-0 rounded-xl bg-accent"
-          transition={{ type: "spring", stiffness: 400, damping: 32 }}
-        />
-      )}
-      <Icon className="relative z-10 h-[18px] w-[18px] shrink-0" />
-      {!collapsed && <span className="relative z-10 flex-1">{item.label}</span>}
+      <Icon className="h-[18px] w-[18px] shrink-0" />
+      {!collapsed && <span className="flex-1">{item.label}</span>}
       {!collapsed && count !== undefined && count > 0 && (
-        <span className="relative z-10 rounded-full bg-secondary px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-secondary-foreground">
+        <span
+          className={cn(
+            "rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums",
+            active ? "bg-brand/15 text-brand" : "bg-secondary text-secondary-foreground"
+          )}
+        >
           {count}
         </span>
       )}

@@ -47,6 +47,7 @@ export const ROUTE_ACCESS: Record<string, AccessRole[]> = {
   // Finance — money is admins and owners only.
   "/invoices": STAFF,
   "/payments": STAFF,
+  "/subscriptions": STAFF,
 
   // Support — everyone can reach help.
   "/support/chat": ALL,
