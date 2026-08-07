@@ -6,13 +6,16 @@ import { supabase } from "@/lib/supabase/client";
 import { toChatMessage } from "@/services/mappers";
 import { playMessageSound } from "@/lib/chat-sound";
 import {
+  addGroupMembers,
   attachmentKind,
   createGroupConversation,
+  deleteConversation,
   getConversations,
   getMessages,
   markRead,
   notifyRecipients,
   openDirectConversation,
+  removeGroupMember,
   sendMessage,
   signedAttachmentUrl,
   uploadAttachment,
@@ -72,6 +75,32 @@ export function useMarkRead() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (conversationId: string) => markRead(conversationId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: CONVOS }),
+  });
+}
+
+export function useAddGroupMembers() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ conversationId, memberIds }: { conversationId: string; memberIds: string[] }) =>
+      addGroupMembers(conversationId, memberIds),
+    onSuccess: () => qc.invalidateQueries({ queryKey: CONVOS }),
+  });
+}
+
+export function useRemoveGroupMember() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ conversationId, profileId }: { conversationId: string; profileId: string }) =>
+      removeGroupMember(conversationId, profileId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: CONVOS }),
+  });
+}
+
+export function useDeleteConversation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (conversationId: string) => deleteConversation(conversationId),
     onSuccess: () => qc.invalidateQueries({ queryKey: CONVOS }),
   });
 }

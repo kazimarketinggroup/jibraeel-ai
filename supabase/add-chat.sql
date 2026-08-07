@@ -111,19 +111,33 @@ alter table public.link_previews        enable row level security;
 -- PostgREST on this project (insert 403'd even when the insert policy was
 -- present and correct), whereas FOR ALL works reliably — same pattern the other
 -- tables use. USING gates read/update/delete; WITH CHECK gates insert/update.
--- Conversations + members are ORG-scoped (the creator isn't a member yet at
--- insert time, so a member check in USING would block creating a chat). The
--- real confidentiality boundary is on `messages` below.
+-- Reads are scoped to MEMBERSHIP (or creation, so a brand-new conversation is
+-- visible to its creator before the first membership row lands). INSERT stays
+-- org-scoped via WITH CHECK, which is what keeps creation working. Without the
+-- membership scope, every employee would see every group in the org.
 drop policy if exists "conversations_rw" on public.conversations;
 create policy "conversations_rw" on public.conversations
   for all to authenticated
-  using (org_id = public.current_org_id())
+  using (
+    org_id = public.current_org_id()
+    and (public.is_conversation_member(id) or created_by = auth.uid())
+  )
   with check (org_id = public.current_org_id());
 
 drop policy if exists "members_rw" on public.conversation_members;
 create policy "members_rw" on public.conversation_members
   for all to authenticated
-  using (org_id = public.current_org_id())
+  using (
+    org_id = public.current_org_id()
+    and (
+      public.is_conversation_member(conversation_id)
+      or profile_id = auth.uid()
+      or exists (
+        select 1 from public.conversations c
+        where c.id = conversation_id and c.created_by = auth.uid()
+      )
+    )
+  )
   with check (org_id = public.current_org_id());
 
 drop policy if exists "messages_rw" on public.messages;

@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CheckCheck, MessagesSquare, Plus, Search, Users } from "lucide-react";
+import { CheckCheck, MessagesSquare, Plus, Search, Settings, Users } from "lucide-react";
 import { toast } from "sonner";
 import { MemberAvatar } from "@/components/shared/avatar-stack";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NewChatDialog } from "@/components/chat/new-chat-dialog";
+import { GroupManageDialog } from "@/components/chat/group-manage-dialog";
 import { MessageComposer } from "@/components/chat/message-composer";
 import { AttachmentBubble, VoiceBubble } from "@/components/chat/attachment-bubble";
 import {
@@ -103,7 +104,12 @@ export default function ChatPage() {
 
         {/* ── Thread ────────────────────────────────────────────── */}
         {active ? (
-          <Thread key={active.id} conversation={active} meId={currentUser.id} />
+          <Thread
+            key={active.id}
+            conversation={active}
+            meId={currentUser.id}
+            onDeleted={() => setActiveId(null)}
+          />
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground">
             <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-secondary">
@@ -215,7 +221,15 @@ function ConversationRow({
 
 // ---- thread ---------------------------------------------------------------
 
-function Thread({ conversation: c, meId }: { conversation: Conversation; meId: string }) {
+function Thread({
+  conversation: c,
+  meId,
+  onDeleted,
+}: {
+  conversation: Conversation;
+  meId: string;
+  onDeleted: () => void;
+}) {
   const { data: messages, isLoading } = useMessages(c.id);
   const send = useSendMessage();
   const markRead = useMarkRead();
@@ -223,6 +237,7 @@ function Thread({ conversation: c, meId }: { conversation: Conversation; meId: s
   useRealtimeMessages(c.id);
 
   const bottomRef = useRef<HTMLDivElement>(null);
+  const [manageOpen, setManageOpen] = useState(false);
   const isGroup = c.type === "group";
   const title = conversationTitle(c, meId);
   const subtitle = isGroup
@@ -261,20 +276,47 @@ function Thread({ conversation: c, meId }: { conversation: Conversation; meId: s
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      {/* header */}
+      {/* header — for a group, clicking it opens member management */}
       <header className="flex items-center gap-3 border-b bg-card/80 px-5 py-3 backdrop-blur">
-        {isGroup ? (
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary">
-            <Users className="h-5 w-5 text-muted-foreground" />
-          </span>
-        ) : (
-          <MemberAvatar member={{ name: title, avatarUrl: directOtherAvatar(c, meId) }} size="md" />
+        <button
+          type="button"
+          disabled={!isGroup}
+          onClick={() => isGroup && setManageOpen(true)}
+          className={cn(
+            "flex min-w-0 flex-1 items-center gap-3 text-left",
+            isGroup && "rounded-lg transition-opacity hover:opacity-80"
+          )}
+        >
+          {isGroup ? (
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary">
+              <Users className="h-5 w-5 text-muted-foreground" />
+            </span>
+          ) : (
+            <MemberAvatar member={{ name: title, avatarUrl: directOtherAvatar(c, meId) }} size="md" />
+          )}
+          <div className="min-w-0">
+            <p className="truncate font-semibold leading-tight">{title}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {subtitle}
+              {isGroup && " · manage"}
+            </p>
+          </div>
+        </button>
+        {isGroup && (
+          <Button variant="ghost" size="icon-sm" onClick={() => setManageOpen(true)} aria-label="Group settings">
+            <Settings className="h-4 w-4" />
+          </Button>
         )}
-        <div className="min-w-0">
-          <p className="truncate font-semibold leading-tight">{title}</p>
-          <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
-        </div>
       </header>
+
+      {isGroup && (
+        <GroupManageDialog
+          conversation={c}
+          open={manageOpen}
+          onOpenChange={setManageOpen}
+          onDeleted={onDeleted}
+        />
+      )}
 
       {/* messages — subtle dotted "paper" like WhatsApp, from theme tokens */}
       <div className="chat-bg flex-1 overflow-y-auto px-4 py-4 sm:px-8">

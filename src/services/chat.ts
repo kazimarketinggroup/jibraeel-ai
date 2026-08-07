@@ -171,6 +171,40 @@ export async function openDirectConversation(otherId: string): Promise<string> {
   return conv.id;
 }
 
+/** Add members to an existing group. org_id is stamped by trigger. */
+export async function addGroupMembers(
+  conversationId: string,
+  memberIds: string[]
+): Promise<void> {
+  if (memberIds.length === 0) return;
+  const { error } = await supabase
+    .from("conversation_members")
+    .upsert(
+      memberIds.map((profile_id) => ({ conversation_id: conversationId, profile_id })),
+      { onConflict: "conversation_id,profile_id", ignoreDuplicates: true }
+    );
+  if (error) throw new Error(error.message);
+}
+
+/** Remove a member from a group. */
+export async function removeGroupMember(
+  conversationId: string,
+  profileId: string
+): Promise<void> {
+  const { error } = await supabase
+    .from("conversation_members")
+    .delete()
+    .eq("conversation_id", conversationId)
+    .eq("profile_id", profileId);
+  if (error) throw new Error(error.message);
+}
+
+/** Delete a whole conversation (messages + members cascade). */
+export async function deleteConversation(conversationId: string): Promise<void> {
+  const { error } = await supabase.from("conversations").delete().eq("id", conversationId);
+  if (error) throw new Error(error.message);
+}
+
 /** Create a named group with the given members (plus the creator). */
 export async function createGroupConversation(
   name: string,
