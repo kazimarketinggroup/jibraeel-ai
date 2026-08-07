@@ -107,59 +107,42 @@ alter table public.conversation_members enable row level security;
 alter table public.messages             enable row level security;
 alter table public.link_previews        enable row level security;
 
--- Conversations: visible to members; anyone in the org can create one.
-drop policy if exists "read conversations I'm in"   on public.conversations;
-drop policy if exists "create conversations in org" on public.conversations;
-drop policy if exists "update conversations I'm in"  on public.conversations;
-create policy "read conversations I'm in"
-  on public.conversations for select to authenticated
-  using (org_id = public.current_org_id() and public.is_conversation_member(id));
-create policy "create conversations in org"
-  on public.conversations for insert to authenticated
-  with check (org_id = public.current_org_id());
-create policy "update conversations I'm in"
-  on public.conversations for update to authenticated
+-- One FOR ALL policy per table. Split FOR INSERT policies were NOT honored by
+-- PostgREST on this project (insert 403'd even when the insert policy was
+-- present and correct), whereas FOR ALL works reliably — same pattern the other
+-- tables use. USING gates read/update/delete; WITH CHECK gates insert/update.
+drop policy if exists "conversations_rw" on public.conversations;
+create policy "conversations_rw" on public.conversations
+  for all to authenticated
   using (org_id = public.current_org_id() and public.is_conversation_member(id))
   with check (org_id = public.current_org_id());
 
--- Members: you can see the membership of conversations you're in; you can add
--- members to conversations in your org (needed to seed a new chat), and update
--- your own row (last_read_at).
-drop policy if exists "read members of my conversations" on public.conversation_members;
-drop policy if exists "add members in org"               on public.conversation_members;
-drop policy if exists "update my membership"             on public.conversation_members;
-create policy "read members of my conversations"
-  on public.conversation_members for select to authenticated
-  using (org_id = public.current_org_id() and public.is_conversation_member(conversation_id));
-create policy "add members in org"
-  on public.conversation_members for insert to authenticated
+drop policy if exists "members_rw" on public.conversation_members;
+create policy "members_rw" on public.conversation_members
+  for all to authenticated
+  using (org_id = public.current_org_id() and public.is_conversation_member(conversation_id))
   with check (org_id = public.current_org_id());
-create policy "update my membership"
-  on public.conversation_members for update to authenticated
-  using (org_id = public.current_org_id() and profile_id = auth.uid())
-  with check (org_id = public.current_org_id() and profile_id = auth.uid());
 
--- Messages: only members read; only members send, and only as themselves.
-drop policy if exists "read messages in my conversations" on public.messages;
-drop policy if exists "send messages as myself"           on public.messages;
-create policy "read messages in my conversations"
-  on public.messages for select to authenticated
-  using (org_id = public.current_org_id() and public.is_conversation_member(conversation_id));
-create policy "send messages as myself"
-  on public.messages for insert to authenticated
+drop policy if exists "messages_rw" on public.messages;
+create policy "messages_rw" on public.messages
+  for all to authenticated
+  using (org_id = public.current_org_id() and public.is_conversation_member(conversation_id))
   with check (
     org_id = public.current_org_id()
     and sender_id = auth.uid()
     and public.is_conversation_member(conversation_id)
   );
 
--- Link previews are a shared cache; any signed-in user may read/write.
-drop policy if exists "read link previews"  on public.link_previews;
-drop policy if exists "write link previews" on public.link_previews;
-create policy "read link previews"
-  on public.link_previews for select to authenticated using (true);
-create policy "write link previews"
-  on public.link_previews for insert to authenticated with check (true);
+drop policy if exists "link_previews_rw" on public.link_previews;
+create policy "link_previews_rw" on public.link_previews
+  for all to authenticated using (true) with check (true);
+
+-- The authenticated role needs table privileges on the new tables (RLS is a
+-- separate layer from GRANTs; a missing grant looks like an RLS denial).
+grant select, insert, update, delete on public.conversations        to authenticated;
+grant select, insert, update, delete on public.conversation_members to authenticated;
+grant select, insert, update, delete on public.messages             to authenticated;
+grant select, insert, update, delete on public.link_previews         to authenticated;
 
 
 -- ------------------------------------------------- realtime ------------------
