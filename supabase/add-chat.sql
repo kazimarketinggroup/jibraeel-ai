@@ -111,16 +111,19 @@ alter table public.link_previews        enable row level security;
 -- PostgREST on this project (insert 403'd even when the insert policy was
 -- present and correct), whereas FOR ALL works reliably — same pattern the other
 -- tables use. USING gates read/update/delete; WITH CHECK gates insert/update.
+-- Conversations + members are ORG-scoped (the creator isn't a member yet at
+-- insert time, so a member check in USING would block creating a chat). The
+-- real confidentiality boundary is on `messages` below.
 drop policy if exists "conversations_rw" on public.conversations;
 create policy "conversations_rw" on public.conversations
   for all to authenticated
-  using (org_id = public.current_org_id() and public.is_conversation_member(id))
+  using (org_id = public.current_org_id())
   with check (org_id = public.current_org_id());
 
 drop policy if exists "members_rw" on public.conversation_members;
 create policy "members_rw" on public.conversation_members
   for all to authenticated
-  using (org_id = public.current_org_id() and public.is_conversation_member(conversation_id))
+  using (org_id = public.current_org_id())
   with check (org_id = public.current_org_id());
 
 drop policy if exists "messages_rw" on public.messages;
