@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { initials, cn } from "@/lib/utils";
 import { useRole } from "@/hooks/use-role";
+import { useUploadAvatar } from "@/hooks/use-profile";
 import {
   useProfileStore,
   useResolvedAvatar,
@@ -55,6 +56,7 @@ export function ProfilePicture() {
     setAvatarSource,
   } = useProfileStore();
   const resolved = useResolvedAvatar();
+  const uploadAvatar = useUploadAvatar();
 
   function readFile(file: File) {
     if (!file.type.startsWith("image/")) {
@@ -65,12 +67,19 @@ export function ProfilePicture() {
       toast.error("Image must be under 4MB");
       return;
     }
+    // Show it immediately (local preview), then persist to storage + the
+    // profile row so every teammate sees it too — not just this browser.
     const reader = new FileReader();
-    reader.onload = () => {
-      setUploadedAvatar(reader.result as string);
-      toast.success("Profile picture updated");
-    };
+    reader.onload = () => setUploadedAvatar(reader.result as string);
     reader.readAsDataURL(file);
+
+    uploadAvatar.mutate(file, {
+      onSuccess: () => {
+        setAvatarSource("upload");
+        toast.success("Profile picture updated");
+      },
+      onError: (e) => toast.error(e instanceof Error ? e.message : "Upload failed"),
+    });
   }
 
   /**

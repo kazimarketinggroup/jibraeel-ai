@@ -135,6 +135,13 @@
     -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 40%, transparent 100%);
     mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 40%, transparent 100%);
   }
+  /* Subtle "paper" texture behind chat messages — a faint dotted field on a
+     slightly tinted ground, like a messenger conversation view. */
+  .chat-bg {
+    background-color: hsl(var(--secondary) / 0.35);
+    background-image: radial-gradient(circle at 1px 1px, hsl(var(--foreground) / 0.04) 1px, transparent 0);
+    background-size: 22px 22px;
+  }
 }
 
 html {

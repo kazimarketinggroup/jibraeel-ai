@@ -70,6 +70,11 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    // Chat sits right under Dashboard as a standalone top-level item.
+    title: null,
+    items: [{ href: "/chat", label: "Chat", icon: MessagesSquare, roles: all, countKey: "chat" }],
+  },
+  {
     title: "CRM",
     icon: Building2,
     items: [
@@ -113,12 +118,8 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    // Chat and Notifications stand on their own — not under a heading.
     title: null,
-    items: [
-      { href: "/chat", label: "Chat", icon: MessagesSquare, roles: all, countKey: "chat" },
-      { href: "/notifications", label: "Notifications", icon: Bell, roles: all },
-    ],
+    items: [{ href: "/notifications", label: "Notifications", icon: Bell, roles: all }],
   },
   {
     title: "Settings",

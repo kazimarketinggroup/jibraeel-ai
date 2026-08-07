@@ -26,6 +26,38 @@ export async function updateMyProfile(patch: UpdateProfileInput): Promise<Row> {
 }
 
 /**
+ * Upload a profile picture to the public `avatars` bucket and save its URL to
+ * the profile, so EVERY teammate sees it (in chat, team, mentions) — not just
+ * the uploader's own browser. Path is keyed by user id.
+ */
+export async function uploadMyAvatar(file: File): Promise<string> {
+  const { data: userRes } = await supabase.auth.getUser();
+  if (!userRes.user) throw new Error("You're not signed in");
+
+  const ext = (file.name.split(".").pop() ?? "png").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const path = `${userRes.user.id}/avatar-${Date.now()}.${ext || "png"}`;
+
+  const { error } = await supabase.storage.from("avatars").upload(path, file, {
+    cacheControl: "3600",
+    contentType: file.type || undefined,
+  });
+  if (error) {
+    throw new Error(
+      /bucket/i.test(error.message)
+        ? "Avatar storage isn't set up. Create a public 'avatars' bucket in Supabase → Storage."
+        : error.message
+    );
+  }
+
+  const {
+    data: { publicUrl },
+  } = supabase.storage.from("avatars").getPublicUrl(path);
+
+  await updateMyProfile({ avatarUrl: publicUrl });
+  return publicUrl;
+}
+
+/**
  * Changing an email address needs the new one confirmed, so Supabase sends a
  * verification link. Until SMTP is connected that mail never arrives — the
  * caller checks `emailChangeAvailable` before offering it.
