@@ -109,13 +109,14 @@ export const NAV_SECTIONS: NavSection[] = [
     title: "Support",
     icon: Headset,
     items: [
-      { href: "/support/chat", label: "Live Chat", icon: MessagesSquare, roles: all, countKey: "chat" },
       { href: "/support/tickets", label: "Tickets", icon: Ticket, roles: all },
     ],
   },
   {
+    // Chat and Notifications stand on their own — not under a heading.
     title: null,
     items: [
+      { href: "/chat", label: "Chat", icon: MessagesSquare, roles: all, countKey: "chat" },
       { href: "/notifications", label: "Notifications", icon: Bell, roles: all },
     ],
   },

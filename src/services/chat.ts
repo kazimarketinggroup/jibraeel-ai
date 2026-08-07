@@ -55,7 +55,13 @@ export async function getMessages(conversationId: string): Promise<ChatMessage[]
 
 export async function sendMessage(input: {
   conversationId: string;
-  content: string;
+  content?: string;
+  attachment?: {
+    url: string;
+    type: "image" | "video" | "pdf" | "file";
+    name: string;
+    size: number;
+  };
 }): Promise<ChatMessage> {
   const uid = await currentUserId();
   const row = unwrap(
@@ -64,7 +70,11 @@ export async function sendMessage(input: {
       .insert({
         conversation_id: input.conversationId,
         sender_id: uid,
-        content: input.content,
+        content: input.content ?? null,
+        attachment_url: input.attachment?.url ?? null,
+        attachment_type: input.attachment?.type ?? null,
+        attachment_name: input.attachment?.name ?? null,
+        attachment_size: input.attachment?.size ?? null,
       })
       .select("*")
       .single()
@@ -72,6 +82,54 @@ export async function sendMessage(input: {
   // Reading our own message back also counts as having read the thread.
   await markRead(input.conversationId);
   return toChatMessage(row);
+}
+
+const BUCKET = "chat-attachments";
+
+/** Classify a file into the four attachment kinds the UI renders. */
+export function attachmentKind(file: { type: string; name: string }): "image" | "video" | "pdf" | "file" {
+  if (file.type.startsWith("image/")) return "image";
+  if (file.type.startsWith("video/")) return "video";
+  if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) return "pdf";
+  return "file";
+}
+
+/**
+ * Upload a chat attachment to the private bucket under the org/conversation
+ * path, then return what sendMessage needs. The org id comes from the caller's
+ * own membership row so the path matches the storage policy.
+ */
+export async function uploadAttachment(input: {
+  conversationId: string;
+  orgId: string;
+  file: File;
+  onProgress?: (pct: number) => void;
+}): Promise<{ url: string; type: "image" | "video" | "pdf" | "file"; name: string; size: number }> {
+  const messageId = crypto.randomUUID();
+  const safeName = input.file.name.replace(/[^\w.\-]+/g, "_");
+  const path = `${input.orgId}/${input.conversationId}/${messageId}-${safeName}`;
+
+  const { error } = await supabase.storage.from(BUCKET).upload(path, input.file, {
+    contentType: input.file.type || "application/octet-stream",
+    upsert: false,
+  });
+  if (error) throw new Error(error.message);
+  input.onProgress?.(100);
+
+  // Store the path; the UI turns it into a short-lived signed URL on demand.
+  return {
+    url: path,
+    type: attachmentKind(input.file),
+    name: input.file.name,
+    size: input.file.size,
+  };
+}
+
+/** A short-lived signed URL for a stored attachment path. */
+export async function signedAttachmentUrl(path: string, expiresIn = 3600): Promise<string | null> {
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, expiresIn);
+  if (error) return null;
+  return data.signedUrl;
 }
 
 /** Move the viewer's last_read_at to now for a conversation. */
@@ -152,7 +210,7 @@ export async function notifyRecipients(input: {
         title: `New message from ${input.senderName}`,
         body: input.preview.slice(0, 140),
         actor_name: input.senderName,
-        link: "/support/chat",
+        link: "/chat",
       }))
     );
   } catch {

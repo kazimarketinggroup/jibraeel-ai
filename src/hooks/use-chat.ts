@@ -4,7 +4,9 @@ import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
 import { toChatMessage } from "@/services/mappers";
+import { playMessageSound } from "@/lib/chat-sound";
 import {
+  attachmentKind,
   createGroupConversation,
   getConversations,
   getMessages,
@@ -12,6 +14,8 @@ import {
   notifyRecipients,
   openDirectConversation,
   sendMessage,
+  signedAttachmentUrl,
+  uploadAttachment,
 } from "@/services/chat";
 import type { ChatMessage } from "@/lib/types";
 
@@ -72,7 +76,7 @@ export function useMarkRead() {
   });
 }
 
-export { notifyRecipients };
+export { notifyRecipients, uploadAttachment, signedAttachmentUrl, attachmentKind };
 
 /**
  * Realtime subscription for the OPEN conversation. New messages land in the
@@ -115,9 +119,10 @@ export function useRealtimeMessages(conversationId: string | null) {
 
 /**
  * Org-wide subscription so the conversation LIST stays fresh — a new message in
- * any thread (or a new conversation) refreshes previews and unread badges.
+ * any thread (or a new conversation) refreshes previews and unread badges. When
+ * `meId` is given, a message from someone else plays a soft sound.
  */
-export function useRealtimeConversationList() {
+export function useRealtimeConversationList(meId?: string) {
   const qc = useQueryClient();
 
   useEffect(() => {
@@ -127,8 +132,11 @@ export function useRealtimeConversationList() {
     // throw when the second instance tries to attach its listeners.
     const channel = supabase
       .channel(`chat:list:${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, () => {
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (payload) => {
         qc.invalidateQueries({ queryKey: CONVOS });
+        // Blip only for messages someone else sent.
+        const senderId = (payload.new as { sender_id?: string }).sender_id;
+        if (meId && senderId && senderId !== meId) playMessageSound();
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "conversation_members" }, () => {
         qc.invalidateQueries({ queryKey: CONVOS });
@@ -138,5 +146,5 @@ export function useRealtimeConversationList() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [qc]);
+  }, [qc, meId]);
 }

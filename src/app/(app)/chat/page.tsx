@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MessagesSquare, Plus, Send, Users } from "lucide-react";
+import { MessagesSquare, Plus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { MemberAvatar } from "@/components/shared/avatar-stack";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NewChatDialog } from "@/components/chat/new-chat-dialog";
+import { MessageComposer } from "@/components/chat/message-composer";
+import { AttachmentBubble, VoiceBubble } from "@/components/chat/attachment-bubble";
 import {
   useConversations,
   useMessages,
@@ -20,8 +22,11 @@ import { useTeam } from "@/hooks/use-team";
 import { useRole } from "@/hooks/use-role";
 import { memberById, memberName } from "@/lib/lookups";
 import { linkify } from "@/lib/linkify";
-import type { Conversation } from "@/lib/types";
+import type { ChatMessage, Conversation } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+const isVoice = (m: ChatMessage) =>
+  m.attachmentType === "file" && !!m.attachmentName?.toLowerCase().endsWith(".webm");
 
 export default function ChatPage() {
   const { currentUser } = useRole();
@@ -106,6 +111,12 @@ function conversationTitle(c: Conversation, meId: string): string {
   return other ? memberName(other.profileId) : "Direct message";
 }
 
+// The other person's profile picture in a direct chat (falls back to initials).
+function directOtherAvatar(c: Conversation, meId: string): string | undefined {
+  const other = c.members.find((m) => m.profileId !== meId);
+  return other ? memberById(other.profileId)?.avatarUrl : undefined;
+}
+
 function ConversationRow({
   conversation: c,
   meId,
@@ -118,8 +129,10 @@ function ConversationRow({
   onClick: () => void;
 }) {
   const title = conversationTitle(c, meId);
+  const last = c.lastMessage;
   const preview =
-    c.lastMessage?.content ?? (c.lastMessage?.attachmentUrl ? "Attachment" : "No messages yet");
+    last?.content ??
+    (last?.attachmentUrl ? (isVoice(last) ? "🎤 Voice message" : "📎 Attachment") : "No messages yet");
   return (
     <button
       onClick={onClick}
@@ -133,7 +146,7 @@ function ConversationRow({
           <Users className="h-4 w-4 text-muted-foreground" />
         </span>
       ) : (
-        <MemberAvatar member={{ name: title }} size="sm" />
+        <MemberAvatar member={{ name: title, avatarUrl: directOtherAvatar(c, meId) }} size="sm" />
       )}
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{title}</p>
@@ -154,9 +167,9 @@ function Thread({ conversation: c, meId }: { conversation: Conversation; meId: s
   const { data: messages, isLoading } = useMessages(c.id);
   const send = useSendMessage();
   const markRead = useMarkRead();
+  const { organization } = useRole();
   useRealtimeMessages(c.id);
 
-  const [text, setText] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
   const isGroup = c.type === "group";
   const title = conversationTitle(c, meId);
@@ -172,12 +185,12 @@ function Thread({ conversation: c, meId }: { conversation: Conversation; meId: s
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages?.length]);
 
-  function submit() {
-    const content = text.trim();
-    if (!content) return;
-    setText("");
+  function handleSend(payload: {
+    content?: string;
+    attachment?: { url: string; type: "image" | "video" | "pdf" | "file"; name: string; size: number };
+  }) {
     send.mutate(
-      { conversationId: c.id, content },
+      { conversationId: c.id, content: payload.content, attachment: payload.attachment },
       {
         onSuccess: () => {
           const recipients = c.members
@@ -187,7 +200,7 @@ function Thread({ conversation: c, meId }: { conversation: Conversation; meId: s
             conversationId: c.id,
             recipientIds: recipients,
             senderName: memberName(meId),
-            preview: content,
+            preview: payload.content || "Sent an attachment",
           });
         },
         onError: (e) => toast.error(e instanceof Error ? e.message : "Message failed"),
@@ -204,7 +217,7 @@ function Thread({ conversation: c, meId }: { conversation: Conversation; meId: s
             <Users className="h-4 w-4 text-muted-foreground" />
           </span>
         ) : (
-          <MemberAvatar member={{ name: title }} size="sm" />
+          <MemberAvatar member={{ name: title, avatarUrl: directOtherAvatar(c, meId) }} size="sm" />
         )}
         <div>
           <p className="font-medium">{title}</p>
@@ -225,24 +238,39 @@ function Thread({ conversation: c, meId }: { conversation: Conversation; meId: s
             return (
               <div key={m.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
                 <div className={cn("flex max-w-[75%] gap-2", mine && "flex-row-reverse")}>
-                  {!mine && isGroup && <MemberAvatar member={{ name: sender?.name ?? "?" }} size="sm" />}
+                  {!mine && isGroup && (
+                    <MemberAvatar
+                      member={{ name: sender?.name ?? "?", avatarUrl: sender?.avatarUrl }}
+                      size="sm"
+                    />
+                  )}
                   <div>
                     {!mine && isGroup && (
                       <p className="mb-0.5 text-xs font-medium text-muted-foreground">
                         {sender?.name ?? "Unknown"}
                       </p>
                     )}
-                    <div
-                      className={cn(
-                        "rounded-2xl px-3.5 py-2 text-sm",
-                        mine
-                          ? "rounded-br-sm bg-foreground text-background"
-                          : "rounded-bl-sm bg-secondary text-foreground"
+                    <div className="space-y-1.5">
+                      {/* attachment (image/video/pdf/file) or voice note */}
+                      {m.attachmentUrl &&
+                        (isVoice(m) ? (
+                          <VoiceBubble message={m} />
+                        ) : (
+                          <AttachmentBubble message={m} mine={mine} />
+                        ))}
+                      {/* text bubble, only when there's text */}
+                      {m.content && (
+                        <div
+                          className={cn(
+                            "inline-block rounded-2xl px-3.5 py-2 text-sm",
+                            mine
+                              ? "rounded-br-sm bg-foreground text-background"
+                              : "rounded-bl-sm bg-secondary text-foreground"
+                          )}
+                        >
+                          <p className="whitespace-pre-wrap break-words">{linkify(m.content)}</p>
+                        </div>
                       )}
-                    >
-                      <p className="whitespace-pre-wrap break-words">
-                        {m.content ? linkify(m.content) : null}
-                      </p>
                     </div>
                     <p className={cn("mt-1 text-[10px] text-muted-foreground", mine && "text-right")}>
                       {new Date(m.createdAt).toLocaleTimeString([], {
@@ -264,26 +292,12 @@ function Thread({ conversation: c, meId }: { conversation: Conversation; meId: s
       </div>
 
       {/* input */}
-      <div className="border-t p-3">
-        <div className="flex items-end gap-2">
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                submit();
-              }
-            }}
-            placeholder="Type a message…"
-            rows={1}
-            className="max-h-32 min-h-10 flex-1 resize-none rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
-          <Button size="icon" disabled={!text.trim() || send.isPending} onClick={submit} aria-label="Send">
-            <Send className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <MessageComposer
+        conversationId={c.id}
+        orgId={organization?.id ?? ""}
+        onSend={handleSend}
+        disabled={send.isPending}
+      />
     </div>
   );
 }

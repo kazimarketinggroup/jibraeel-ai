@@ -50,7 +50,7 @@ export const ROUTE_ACCESS: Record<string, AccessRole[]> = {
   "/subscriptions": STAFF,
 
   // Support — everyone can reach help.
-  "/support/chat": ALL,
+  "/chat": ALL,
   "/support/tickets": ALL,
 
   // Settings — company/billing/integrations are staff; profile and

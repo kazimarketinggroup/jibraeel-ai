@@ -8,12 +8,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { useMarkAllRead, useNotifications } from "@/hooks/use-notifications";
+import {
+  useMarkAllRead,
+  useNotifications,
+  useRealtimeNotifications,
+} from "@/hooks/use-notifications";
+import { useRole } from "@/hooks/use-role";
 import { relativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function NotificationDropdown() {
+  const { currentUser } = useRole();
   const { data: notifications } = useNotifications();
+  useRealtimeNotifications(currentUser.id);
   const markAll = useMarkAllRead();
   const unread = notifications?.filter((n) => !n.read).length ?? 0;
   const latest = notifications?.slice(0, 5) ?? [];

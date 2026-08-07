@@ -27,7 +27,8 @@ export function Sidebar() {
   const { data: deals } = useDeals();
   const { data: tasks } = useTasks();
   // Keep the chat badge live even when the user is elsewhere in the app.
-  useRealtimeConversationList();
+  // Mounted app-wide, so this is where the new-message sound lives.
+  useRealtimeConversationList(currentUser.id);
   const chatUnread = useTotalUnread();
 
   const counts = {
